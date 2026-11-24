@@ -1,0 +1,11 @@
+services:
+  magic-spire:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: magic_spire_game
+    restart: unless-stopped
+    ports:
+      - "8000:80"
+    environment:
+      - NODE_ENV=production
