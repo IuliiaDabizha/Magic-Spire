@@ -1,41 +1,52 @@
-import { Card, EnemyState, GameContext, GamePhase, PlayerState } from './types';
+import { Card, CreatureInstance, GameContext, GamePhase, HeroState } from './types';
 import { createStarterDeck, getRandomRewardCards } from './cards';
-import { DUNGEON_FLOORS } from './enemies';
-import { sounds } from './sound';
+import { FLOOR_BOSSES } from './enemies';
+import { sound } from './sound';
 
-export class GameEngine {
+let instanceCounter = 0;
+
+export class MagicSpireEngine {
   public currentFloorIndex: number = 0;
   public turn: number = 1;
   public phase: GamePhase = 'PLAYER_TURN';
 
-  public player: PlayerState = {
-    name: 'Hero',
-    currentHp: 50,
-    maxHp: 50,
-    energy: 3,
-    maxEnergy: 3,
-    block: 0,
-    strength: 0,
-    poison: 0,
-    vulnerable: 0
+  public playerHero: HeroState = {
+    name: 'Planeswalker',
+    avatarEmoji: '🧙‍♂️',
+    currentHp: 25,
+    maxHp: 25,
+    mana: 1,
+    maxMana: 1,
+    shield: 0
   };
 
-  public enemy!: EnemyState;
+  public enemyHero: HeroState = {
+    name: 'Krenko',
+    avatarEmoji: '👺',
+    currentHp: 20,
+    maxHp: 20,
+    mana: 1,
+    maxMana: 1,
+    shield: 0
+  };
 
-  // Deck collections
+  public playerBoard: CreatureInstance[] = [];
+  public enemyBoard: CreatureInstance[] = [];
+
   public masterDeck: Card[] = [];
-  public drawPile: Card[] = [];
-  public hand: Card[] = [];
-  public discardPile: Card[] = [];
+  public playerLibrary: Card[] = [];
+  public playerHand: Card[] = [];
+  public playerGraveyard: Card[] = [];
 
-  // Logs & Rewards
   public logs: string[] = [];
   public rewardCards: Card[] = [];
 
-  // Callbacks for UI updates
+  // Interaction selection
+  public selectedAttacker: CreatureInstance | null = null;
+  public selectedSpellToCast: Card | null = null;
+
   public onStateChange?: () => void;
-  public onCardPlayed?: (card: Card) => void;
-  public onEntityHit?: (target: 'player' | 'enemy', damage: number) => void;
+  public onImpact?: (targetType: 'player' | 'enemy' | string) => void;
 
   constructor() {
     this.startNewRun();
@@ -44,56 +55,47 @@ export class GameEngine {
   public startNewRun() {
     this.currentFloorIndex = 0;
     this.masterDeck = createStarterDeck();
-    this.player.currentHp = 50;
-    this.player.maxHp = 50;
-    this.player.strength = 0;
-    this.player.poison = 0;
-    this.player.vulnerable = 0;
-    this.player.block = 0;
+    this.playerHero.currentHp = 25;
+    this.playerHero.maxHp = 25;
     this.logs = [];
 
-    this.log('New run begun! Ascending the Micro-Spire...');
-    this.setupFloor(this.currentFloorIndex);
+    this.log('Ascending the Spire! Shuffled your 12-card spellbook.');
+    this.loadFloor(0);
   }
 
-  public setupFloor(floorIndex: number) {
+  public loadFloor(floorIndex: number) {
     this.currentFloorIndex = floorIndex;
-    const enemyConfig = DUNGEON_FLOORS[this.currentFloorIndex];
+    const boss = FLOOR_BOSSES[floorIndex];
     this.turn = 1;
 
-    // Reset floor status
-    this.player.block = 0;
-    this.player.strength = 0;
-    this.player.poison = 0;
-    this.player.vulnerable = 0;
-
-    this.enemy = {
-      name: enemyConfig.name,
-      maxHp: enemyConfig.maxHp,
-      currentHp: enemyConfig.maxHp,
-      block: 0,
-      strength: 0,
-      poison: 0,
-      vulnerable: 0,
-      currentIntent: enemyConfig.getIntents(1, {
-        name: enemyConfig.name,
-        maxHp: enemyConfig.maxHp,
-        currentHp: enemyConfig.maxHp,
-        block: 0,
-        strength: 0,
-        poison: 0,
-        vulnerable: 0
-      })
+    this.enemyHero = {
+      name: `${boss.name}, ${boss.title}`,
+      avatarEmoji: boss.avatarEmoji,
+      currentHp: boss.maxHp,
+      maxHp: boss.maxHp,
+      mana: 1,
+      maxMana: 1,
+      shield: 0
     };
 
-    // Prepare deck
-    this.drawPile = [...this.masterDeck].sort(() => 0.5 - Math.random());
-    this.hand = [];
-    this.discardPile = [];
+    this.playerBoard = [];
+    this.enemyBoard = [];
+    this.selectedAttacker = null;
+    this.selectedSpellToCast = null;
+
+    // Shuffle master deck into library
+    this.playerLibrary = [...this.masterDeck].sort(() => 0.5 - Math.random());
+    this.playerHand = [];
+    this.playerGraveyard = [];
     this.rewardCards = [];
 
-    this.log(`Entered Floor ${this.currentFloorIndex + 1}: ${this.enemy.name} approaches!`);
-    this.startPlayerTurn();
+    // Draw initial 4 cards
+    for (let i = 0; i < 4; i++) {
+      this.drawCardFromLibrary('player');
+    }
+
+    this.log(`--- Floor ${floorIndex + 1} / 5: Encountered ${this.enemyHero.name}! ---`);
+    this.startPlayerTurn(true);
   }
 
   public log(msg: string) {
@@ -102,173 +104,279 @@ export class GameEngine {
     this.notifyUpdate();
   }
 
-  private notifyUpdate() {
-    if (this.onStateChange) {
-      this.onStateChange();
-    }
+  public notifyUpdate() {
+    if (this.onStateChange) this.onStateChange();
   }
 
   public getContext(): GameContext {
     return {
-      player: this.player,
-      enemy: this.enemy,
-      drawCard: (n = 1) => this.drawCards(n),
+      playerHero: this.playerHero,
+      enemyHero: this.enemyHero,
+      playerBoard: this.playerBoard,
+      enemyBoard: this.enemyBoard,
       log: (m: string) => this.log(m),
-      gainBlock: (target, amt) => {
-        if (target === 'player') {
-          this.player.block += amt;
-          this.log(`Hero gained ${amt} Block.`);
-        } else {
-          this.enemy.block += amt;
-          this.log(`${this.enemy.name} gained ${amt} Block.`);
+      drawCard: (owner, count = 1) => {
+        for (let i = 0; i < count; i++) {
+          this.drawCardFromLibrary(owner);
         }
-        this.notifyUpdate();
       },
-      dealDamage: (target, baseDmg) => this.resolveDamage(target, baseDmg)
+      dealDamageToHero: (target, amt) => this.damageHero(target, amt),
+      healHero: (target, amt) => this.healHero(target, amt),
+      destroyCreature: (id) => this.killCreature(id),
+      summonCreature: (card, owner) => this.spawnCreature(card, owner)
     };
   }
 
-  public resolveDamage(target: 'player' | 'enemy', baseDamage: number): number {
-    const isPlayerTarget = target === 'player';
-    const defender = isPlayerTarget ? this.player : this.enemy;
-    const attacker = isPlayerTarget ? this.enemy : this.player;
-
-    // Strength buff
-    let finalDamage = baseDamage + attacker.strength;
-
-    // Vulnerable debuff (+50%)
-    if (defender.vulnerable > 0) {
-      finalDamage = Math.floor(finalDamage * 1.5);
-    }
-
-    finalDamage = Math.max(0, finalDamage);
-
-    // Block absorption
-    let absorbed = 0;
-    if (defender.block > 0) {
-      if (defender.block >= finalDamage) {
-        absorbed = finalDamage;
-        defender.block -= finalDamage;
-        finalDamage = 0;
-      } else {
-        absorbed = defender.block;
-        finalDamage -= defender.block;
-        defender.block = 0;
-      }
-    }
-
-    if (finalDamage > 0) {
-      defender.currentHp = Math.max(0, defender.currentHp - finalDamage);
-    }
-
-    this.log(
-      `${attacker.name} attacked ${defender.name} for ${baseDamage} (absorbed: ${absorbed}, dealt: ${finalDamage} HP)!`
-    );
-
-    if (this.onEntityHit) {
-      this.onEntityHit(target, finalDamage);
-    }
-
-    this.notifyUpdate();
-    return finalDamage;
-  }
-
-  public drawCards(count: number = 4) {
-    for (let i = 0; i < count; i++) {
-      if (this.hand.length >= 7) {
-        this.log('Hand is full! Cannot draw more cards.');
-        break;
-      }
-
-      if (this.drawPile.length === 0) {
-        if (this.discardPile.length === 0) break;
-        // Shuffle discard pile into draw pile
-        this.drawPile = [...this.discardPile].sort(() => 0.5 - Math.random());
-        this.discardPile = [];
-        this.log('Shuffled discard pile back into draw pile.');
-      }
-
-      const card = this.drawPile.pop();
-      if (card) {
-        this.hand.push(card);
-      }
-    }
-    this.notifyUpdate();
-  }
-
-  public startPlayerTurn() {
-    this.phase = 'PLAYER_TURN';
-    this.player.energy = this.player.maxEnergy;
-    this.player.block = 0;
-
-    // Poison check on player
-    if (this.player.poison > 0) {
-      this.player.currentHp = Math.max(0, this.player.currentHp - this.player.poison);
-      this.log(`Hero took ${this.player.poison} Poison damage!`);
-      this.player.poison = Math.max(0, this.player.poison - 1);
-      if (this.player.currentHp <= 0) {
-        this.handleDefeat();
+  public drawCardFromLibrary(owner: 'player' | 'enemy') {
+    if (owner === 'player') {
+      if (this.playerHand.length >= 7) {
+        this.log('Your hand is full (max 7 cards)!');
         return;
       }
+      if (this.playerLibrary.length === 0) {
+        if (this.playerGraveyard.length === 0) return;
+        this.playerLibrary = [...this.playerGraveyard].sort(() => 0.5 - Math.random());
+        this.playerGraveyard = [];
+        this.log('Reshuffled graveyard back into library.');
+      }
+      const card = this.playerLibrary.pop();
+      if (card) {
+        this.playerHand.push(card);
+        sound.playDraw();
+      }
+      this.notifyUpdate();
+    }
+  }
+
+  public spawnCreature(card: Card, owner: 'player' | 'enemy'): CreatureInstance | null {
+    const board = owner === 'player' ? this.playerBoard : this.enemyBoard;
+    if (board.length >= 6) {
+      this.log(`${owner === 'player' ? 'Your' : 'Enemy'} battlefield is full!`);
+      return null;
     }
 
-    // Refresh enemy intent for this turn
-    const config = DUNGEON_FLOORS[this.currentFloorIndex];
-    this.enemy.currentIntent = config.getIntents(this.turn, this.enemy);
+    const hasHaste = card.keywords?.includes('HASTE') ?? false;
+    const instance: CreatureInstance = {
+      instanceId: `inst_${owner}_${++instanceCounter}`,
+      name: card.name,
+      artEmoji: card.artEmoji,
+      basePower: card.power || 1,
+      power: card.power || 1,
+      maxToughness: card.toughness || 1,
+      currentToughness: card.toughness || 1,
+      keywords: card.keywords ? [...card.keywords] : [],
+      canAttack: hasHaste,
+      isTapped: false,
+      owner
+    };
 
-    // Draw standard 4 cards
-    this.drawCards(4);
-    this.log(`--- Turn ${this.turn} ---`);
+    board.push(instance);
+    sound.playSummon();
+    this.notifyUpdate();
+    return instance;
+  }
+
+  public killCreature(instanceId: string) {
+    const pIdx = this.playerBoard.findIndex(c => c.instanceId === instanceId);
+    if (pIdx !== -1) {
+      const dead = this.playerBoard.splice(pIdx, 1)[0];
+      this.log(`${dead.name} was destroyed.`);
+      this.notifyUpdate();
+      return;
+    }
+    const eIdx = this.enemyBoard.findIndex(c => c.instanceId === instanceId);
+    if (eIdx !== -1) {
+      const dead = this.enemyBoard.splice(eIdx, 1)[0];
+      this.log(`Enemy ${dead.name} was destroyed.`);
+      this.notifyUpdate();
+    }
+  }
+
+  public damageHero(target: 'player' | 'enemy', amount: number) {
+    const hero = target === 'player' ? this.playerHero : this.enemyHero;
+    hero.currentHp = Math.max(0, hero.currentHp - amount);
+    sound.playDamageHero();
+
+    if (this.onImpact) {
+      this.onImpact(target);
+    }
+
+    if (hero.currentHp <= 0) {
+      if (target === 'enemy') {
+        this.handleFloorVictory();
+      } else {
+        this.handleDefeat();
+      }
+    }
     this.notifyUpdate();
   }
 
-  public playCard(cardIndex: number): boolean {
+  public healHero(target: 'player' | 'enemy', amount: number) {
+    const hero = target === 'player' ? this.playerHero : this.enemyHero;
+    const actual = Math.min(amount, hero.maxHp - hero.currentHp);
+    hero.currentHp += actual;
+    this.notifyUpdate();
+  }
+
+  public startPlayerTurn(isFirstTurn = false) {
+    this.phase = 'PLAYER_TURN';
+    this.selectedAttacker = null;
+    this.selectedSpellToCast = null;
+
+    if (!isFirstTurn) {
+      this.turn++;
+      this.drawCardFromLibrary('player');
+    }
+
+    // Mana Progression (1 -> 2 -> ... max 10)
+    this.playerHero.maxMana = Math.min(10, this.turn);
+    this.playerHero.mana = this.playerHero.maxMana;
+
+    // Untap player creatures and remove summoning sickness
+    this.playerBoard.forEach(c => {
+      c.isTapped = false;
+      c.canAttack = true;
+    });
+
+    this.log(`Turn ${this.turn}: Untapped all creatures. Mana replenished to ${this.playerHero.mana}!`);
+    this.notifyUpdate();
+  }
+
+  public playCardFromHand(cardIndex: number, targetId: string | null = null): boolean {
     if (this.phase !== 'PLAYER_TURN') return false;
-    const card = this.hand[cardIndex];
+    const card = this.playerHand[cardIndex];
     if (!card) return false;
 
-    if (this.player.energy < card.cost) {
-      this.log(`Not enough Energy to play ${card.name}! Need ${card.cost}.`);
+    if (this.playerHero.mana < card.manaCost) {
+      this.log(`Not enough Mana for ${card.name}! Needs ${card.manaCost} Mana.`);
       return false;
     }
 
-    // Spend energy
-    this.player.energy -= card.cost;
-
-    // Remove from hand and add to discard
-    this.hand.splice(cardIndex, 1);
-    this.discardPile.push(card);
-
-    sounds.playCard();
-    this.log(`Played ${card.name} (${card.cost} Energy).`);
-
-    // Execute effect
-    card.effect(this.getContext());
-
-    if (this.onCardPlayed) {
-      this.onCardPlayed(card);
+    // If spell requires target and none provided, prepare target mode
+    if (card.type === 'SPELL' && card.spellTarget && card.spellTarget !== 'NONE' && targetId === null) {
+      this.selectedSpellToCast = card;
+      this.log(`Select a target for [${card.name}]...`);
+      this.notifyUpdate();
+      return true;
     }
 
-    // Check if enemy defeated
-    if (this.enemy.currentHp <= 0) {
-      this.handleCombatVictory();
-      return true;
+    // Spend Mana
+    this.playerHero.mana -= card.manaCost;
+
+    // Remove from hand
+    this.playerHand.splice(cardIndex, 1);
+    this.selectedSpellToCast = null;
+
+    if (card.type === 'CREATURE') {
+      this.spawnCreature(card, 'player');
+      this.log(`Summoned ${card.name} (${card.power}/${card.toughness}) to the battlefield!`);
+    } else {
+      this.playerGraveyard.push(card);
+      if (card.onPlaySpell) {
+        card.onPlaySpell(targetId, this.getContext());
+      }
     }
 
     this.notifyUpdate();
     return true;
   }
 
+  // Combat: Select creature or declare attack
+  public selectCreatureToAttack(creature: CreatureInstance) {
+    if (this.phase !== 'PLAYER_TURN') return;
+    if (creature.owner !== 'player') return;
+
+    if (creature.isTapped) {
+      this.log(`${creature.name} is tapped (already attacked this turn)!`);
+      return;
+    }
+    if (!creature.canAttack) {
+      this.log(`${creature.name} has summoning sickness and cannot attack yet!`);
+      return;
+    }
+
+    if (this.selectedAttacker?.instanceId === creature.instanceId) {
+      this.selectedAttacker = null;
+      this.log('Deselected attacker.');
+    } else {
+      this.selectedAttacker = creature;
+      this.log(`Ready to attack with ${creature.name} (${creature.power}/${creature.currentToughness}). Choose an enemy creature or enemy Hero!`);
+    }
+    this.notifyUpdate();
+  }
+
+  public executeAttack(target: CreatureInstance | 'enemy_hero') {
+    if (!this.selectedAttacker) return;
+    const attacker = this.selectedAttacker;
+
+    // Check Taunt rule: If enemy has Taunt creatures and attacker doesn't have Flying, must attack a Taunt creature
+    const enemyTauntCreatures = this.enemyBoard.filter(c => c.keywords.includes('TAUNT'));
+    const isTauntEnforced = enemyTauntCreatures.length > 0 && !attacker.keywords.includes('FLYING');
+
+    if (isTauntEnforced) {
+      if (target === 'enemy_hero' || !target.keywords.includes('TAUNT')) {
+        this.log(`Enemy has Taunt creatures in guard! You must attack ${enemyTauntCreatures[0].name} first.`);
+        return;
+      }
+    }
+
+    // Perform Attack
+    sound.playAttack();
+    attacker.isTapped = true;
+    attacker.canAttack = false;
+
+    if (target === 'enemy_hero') {
+      this.log(`${attacker.name} attacked the enemy Hero for ${attacker.power} damage!`);
+      this.damageHero('enemy', attacker.power);
+
+      if (attacker.keywords.includes('LIFELINK')) {
+        this.healHero('player', attacker.power);
+        this.log(`Lifelink: ${attacker.name} restored ${attacker.power} HP to your Hero!`);
+      }
+    } else {
+      // Creature to Creature Clash
+      const defender = target;
+      this.log(`${attacker.name} engaged ${defender.name} in combat!`);
+
+      const attackerDmg = attacker.power;
+      const defenderDmg = defender.power;
+
+      // Apply simultaneous damage
+      defender.currentToughness -= attackerDmg;
+      attacker.currentToughness -= defenderDmg;
+
+      // Lifelink check
+      if (attacker.keywords.includes('LIFELINK') && attackerDmg > 0) {
+        this.healHero('player', attackerDmg);
+      }
+
+      // Deathtouch check
+      if (attacker.keywords.includes('DEATHTOUCH') && attackerDmg > 0) {
+        defender.currentToughness = 0;
+      }
+      if (defender.keywords.includes('DEATHTOUCH') && defenderDmg > 0) {
+        attacker.currentToughness = 0;
+      }
+
+      // Check deaths
+      if (defender.currentToughness <= 0) {
+        this.killCreature(defender.instanceId);
+      }
+      if (attacker.currentToughness <= 0) {
+        this.killCreature(attacker.instanceId);
+      }
+    }
+
+    this.selectedAttacker = null;
+    this.notifyUpdate();
+  }
+
   public endTurn() {
     if (this.phase !== 'PLAYER_TURN') return;
     this.phase = 'ENEMY_TURN';
-
-    // Discard remaining hand
-    while (this.hand.length > 0) {
-      const c = this.hand.pop();
-      if (c) this.discardPile.push(c);
-    }
-
+    this.selectedAttacker = null;
+    this.selectedSpellToCast = null;
+    this.log('--- Enemy Turn Begins ---');
     this.notifyUpdate();
 
     setTimeout(() => {
@@ -277,79 +385,79 @@ export class GameEngine {
   }
 
   private resolveEnemyTurn() {
-    // Enemy poison tick
-    if (this.enemy.poison > 0) {
-      this.enemy.currentHp = Math.max(0, this.enemy.currentHp - this.enemy.poison);
-      this.log(`${this.enemy.name} took ${this.enemy.poison} Poison damage!`);
-      this.enemy.poison = Math.max(0, this.enemy.poison - 1);
+    // Untap enemy creatures
+    this.enemyBoard.forEach(c => {
+      c.isTapped = false;
+      c.canAttack = true;
+    });
 
-      if (this.enemy.currentHp <= 0) {
-        this.handleCombatVictory();
-        return;
-      }
-    }
+    // Boss Acts
+    const boss = FLOOR_BOSSES[this.currentFloorIndex];
+    boss.act(this.getContext());
 
-    // Enemy executes intent
-    const config = DUNGEON_FLOORS[this.currentFloorIndex];
-    config.executeIntent(this.enemy.currentIntent, this.getContext());
-
-    // Enemy block reset for next turn
-    this.enemy.block = 0;
-
-    // Tick debuffs
-    if (this.player.vulnerable > 0) this.player.vulnerable--;
-    if (this.enemy.vulnerable > 0) this.enemy.vulnerable--;
-
-    // Check defeat
-    if (this.player.currentHp <= 0) {
-      this.handleDefeat();
-      return;
-    }
-
-    // Advance to next turn
-    this.turn++;
+    // Enemy creatures attack
     setTimeout(() => {
-      this.startPlayerTurn();
+      this.enemyBoard.forEach(attacker => {
+        if (!attacker.isTapped && attacker.currentToughness > 0) {
+          attacker.isTapped = true;
+
+          // Check if player has Taunt
+          const playerTaunts = this.playerBoard.filter(c => c.keywords.includes('TAUNT'));
+          if (playerTaunts.length > 0) {
+            const defender = playerTaunts[0];
+            defender.currentToughness -= attacker.power;
+            attacker.currentToughness -= defender.power;
+            this.log(`Enemy ${attacker.name} attacked guard ${defender.name} for ${attacker.power} damage!`);
+            if (defender.currentToughness <= 0) this.killCreature(defender.instanceId);
+            if (attacker.currentToughness <= 0) this.killCreature(attacker.instanceId);
+          } else {
+            // Direct strike at Player Hero
+            this.log(`Enemy ${attacker.name} struck your Hero for ${attacker.power} damage!`);
+            this.damageHero('player', attacker.power);
+          }
+        }
+      });
+
+      if (this.playerHero.currentHp > 0 && this.enemyHero.currentHp > 0) {
+        setTimeout(() => {
+          this.startPlayerTurn(false);
+        }, 800);
+      }
     }, 700);
   }
 
-  private handleCombatVictory() {
-    this.log(`Victory! Defeated ${this.enemy.name}!`);
-    sounds.playVictory();
+  private handleFloorVictory() {
+    sound.playVictory();
+    this.log(`Victory! Defeated ${this.enemyHero.name}!`);
 
-    if (this.currentFloorIndex >= DUNGEON_FLOORS.length - 1) {
+    if (this.currentFloorIndex >= FLOOR_BOSSES.length - 1) {
       this.phase = 'VICTORY';
-      this.log('You defeated the final boss and conquered the Micro-Spire!');
+      this.log('You defeated Nicol and conquered the entire Spire!');
     } else {
       this.phase = 'REWARD';
-      // Heal 10 HP
-      const heal = Math.min(10, this.player.maxHp - this.player.currentHp);
-      this.player.currentHp += heal;
-      this.log(`Rested after battle: Restored ${heal} HP.`);
+      // Heal Hero 6 HP
+      this.healHero('player', 6);
+      this.log('Rested and channeled aether: Restored 6 HP.');
       this.rewardCards = getRandomRewardCards(3);
     }
     this.notifyUpdate();
   }
 
-  public draftCard(card: Card) {
+  public draftRewardCard(card: Card) {
     this.masterDeck.push(card);
-    this.log(`Added [${card.name}] to your deck!`);
-    this.advanceToNextFloor();
+    this.log(`Added [${card.name}] to your permanent deck!`);
+    this.loadFloor(this.currentFloorIndex + 1);
   }
 
   public skipReward() {
     this.log('Skipped card reward.');
-    this.advanceToNextFloor();
-  }
-
-  public advanceToNextFloor() {
-    this.setupFloor(this.currentFloorIndex + 1);
+    this.loadFloor(this.currentFloorIndex + 1);
   }
 
   private handleDefeat() {
     this.phase = 'DEFEAT';
-    sounds.playDefeat();
-    this.log(`You were defeated on Floor ${this.currentFloorIndex + 1}... Game Over.`);
+    sound.playDefeat();
+    this.log(`Your life points reached 0 on Floor ${this.currentFloorIndex + 1}. Game Over.`);
     this.notifyUpdate();
   }
 }

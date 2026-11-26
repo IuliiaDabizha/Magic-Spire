@@ -1,130 +1,146 @@
-import { EnemyConfig, EnemyIntent, EntityState, GameContext } from './types';
-import { sounds } from './sound';
+import { BossConfig, Card, GameContext } from './types';
+import { sound } from './sound';
 
-export const DUNGEON_FLOORS: EnemyConfig[] = [
-  // --- Floor 1: Slime ---
-  {
-    name: 'Acid Slime',
-    maxHp: 24,
-    avatarIcon: '🟢',
-    getIntents: (turn: number): EnemyIntent => {
-      if (turn % 2 === 1) {
-        return { type: 'ATTACK', value: 5, description: 'Slime Splash (5 dmg)' };
-      } else {
-        return { type: 'ATTACK', value: 3, description: 'Acid Corrode (3 dmg)' };
-      }
-    },
-    executeIntent: (intent: EnemyIntent, ctx: GameContext) => {
-      sounds.playAttack();
-      ctx.dealDamage('player', intent.value);
-    }
-  },
+// Helper to make quick enemy-exclusive cards
+function makeEnemyCard(name: string, cost: number, power: number, toughness: number, keywords: ('HASTE' | 'TAUNT' | 'FLYING' | 'DEATHTOUCH')[], artEmoji: string): Card {
+  return {
+    id: `enemy_creature_${name.toLowerCase().replace(/\s+/g, '_')}_${Math.random()}`,
+    name,
+    manaCost: cost,
+    type: 'CREATURE',
+    subType: 'Minion',
+    power,
+    toughness,
+    keywords,
+    artEmoji,
+    description: `${keywords.join(', ')}`
+  };
+}
 
-  // --- Floor 2: Goblin Scout ---
+export const FLOOR_BOSSES: BossConfig[] = [
+  // --- Floor 1: Krenko, Goblin Chieftain ---
   {
-    name: 'Goblin Scout',
-    maxHp: 35,
-    avatarIcon: '👺',
-    getIntents: (turn: number): EnemyIntent => {
-      const step = ((turn - 1) % 3) + 1;
-      if (step === 1) {
-        return { type: 'ATTACK', value: 8, description: 'Dagger Thrust (8 dmg)' };
-      } else if (step === 2) {
-        return { type: 'DEFEND', value: 6, description: 'Evasive Stance (6 block)' };
+    name: 'Krenko',
+    title: 'Goblin Chieftain',
+    avatarEmoji: '👺',
+    maxHp: 20,
+    deck: [],
+    act: (ctx: GameContext) => {
+      // Turn 1-2: Summons fast goblins
+      if (ctx.enemyBoard.length < 3) {
+        const goblin = makeEnemyCard('Goblin Raider', 1, 1, 1, ['HASTE'], '👺');
+        ctx.summonCreature(goblin, 'enemy');
+        ctx.log('Krenko whistled and summoned a Goblin Raider (1/1 Haste)!');
       } else {
-        return { type: 'ATTACK', value: 12, description: 'Heavy Ambush (12 dmg)' };
-      }
-    },
-    executeIntent: (intent: EnemyIntent, ctx: GameContext) => {
-      if (intent.type === 'ATTACK') {
-        sounds.playAttack();
-        ctx.dealDamage('player', intent.value);
-      } else {
-        sounds.playBlock();
-        ctx.gainBlock('enemy', intent.value);
+        // Direct spell damage
+        sound.playSpell();
+        ctx.dealDamageToHero('player', 3);
+        ctx.log('Krenko flung a Goblin Grenade for 3 damage to your Hero!');
       }
     }
   },
 
-  // --- Floor 3: Cultist ---
+  // --- Floor 2: Nissa, Deepwood Dryad ---
   {
-    name: 'Dark Cultist',
-    maxHp: 48,
-    avatarIcon: '🧙‍♂️',
-    getIntents: (turn: number, enemyState: EntityState): EnemyIntent => {
-      if (turn === 1) {
-        return { type: 'BUFF', value: 2, description: 'Incantation (+2 Strength)' };
-      } else {
-        const attackDmg = 6 + (turn - 2) * 2 + enemyState.strength;
-        return { type: 'ATTACK', value: attackDmg, description: `Ritual Dagger (${attackDmg} dmg)` };
-      }
-    },
-    executeIntent: (intent: EnemyIntent, ctx: GameContext) => {
-      if (intent.type === 'BUFF') {
-        sounds.playBuff();
-        ctx.enemy.strength += intent.value;
-        ctx.log(`${ctx.enemy.name} chants an ancient verse! (+${intent.value} Strength)`);
-      } else {
-        sounds.playAttack();
-        ctx.dealDamage('player', intent.value);
+    name: 'Nissa',
+    title: 'Deepwood Dryad',
+    avatarEmoji: '🧝‍♀️',
+    maxHp: 28,
+    deck: [],
+    act: (ctx: GameContext) => {
+      // Summons beasts and taunt defenders
+      const hasTaunt = ctx.enemyBoard.some(c => c.keywords.includes('TAUNT'));
+      if (!hasTaunt && ctx.enemyBoard.length < 4) {
+        const treant = makeEnemyCard('Ancient Treant', 2, 1, 5, ['TAUNT'], '🌲');
+        ctx.summonCreature(treant, 'enemy');
+        ctx.log('Nissa summoned an Ancient Treant (1/5 Taunt)!');
+      } else if (ctx.enemyBoard.length < 3) {
+        const beast = makeEnemyCard('Timber Wolf', 2, 2, 3, [], '🐺');
+        ctx.summonCreature(beast, 'enemy');
+        ctx.log('Nissa called a Timber Wolf (2/3) from the forest!');
+      } else if (ctx.enemyBoard.length > 0) {
+        // Buff a friendly beast
+        const target = ctx.enemyBoard[0];
+        target.power += 2;
+        target.currentToughness += 2;
+        sound.playSpell();
+        ctx.log(`Nissa cast Primal Surge on ${target.name} (+2/+2)!`);
       }
     }
   },
 
-  // --- Floor 4: Armored Knight ---
+  // --- Floor 3: Liliana, Lich Sorceress ---
   {
-    name: 'Armored Knight',
+    name: 'Liliana',
+    title: 'Lich Sorceress',
+    avatarEmoji: '💀',
+    maxHp: 36,
+    deck: [],
+    act: (ctx: GameContext) => {
+      if (ctx.enemyBoard.length < 2) {
+        const skeleton = makeEnemyCard('Risen Ghoul', 2, 2, 2, ['DEATHTOUCH'], '🧟');
+        ctx.summonCreature(skeleton, 'enemy');
+        ctx.log('Liliana raised a Risen Ghoul (2/2 Deathtouch) from the grave!');
+      } else {
+        // Dark Drain
+        sound.playSpell();
+        ctx.dealDamageToHero('player', 3);
+        ctx.healHero('enemy', 3);
+        ctx.log('Liliana cast Dark Drain: stole 3 life from your Hero!');
+      }
+    }
+  },
+
+  // --- Floor 4: Karn, Golem Titan ---
+  {
+    name: 'Karn',
+    title: 'Golem Titan',
+    avatarEmoji: '🤖',
+    maxHp: 46,
+    deck: [],
+    act: (ctx: GameContext) => {
+      if (ctx.enemyBoard.length < 2) {
+        const golem = makeEnemyCard('Iron Colossus', 4, 3, 5, ['TAUNT'], '🛡️');
+        ctx.summonCreature(golem, 'enemy');
+        ctx.log('Karn forged an Iron Colossus (3/5 Taunt)!');
+      } else if (ctx.enemyBoard.length < 3) {
+        const drake = makeEnemyCard('Clockwork Gargoyle', 3, 3, 3, ['FLYING'], '🦅');
+        ctx.summonCreature(drake, 'enemy');
+        ctx.log('Karn activated a Clockwork Gargoyle (3/3 Flying)!');
+      } else {
+        sound.playSpell();
+        ctx.dealDamageToHero('player', 4);
+        ctx.log('Karn fired a Steam Blast for 4 damage!');
+      }
+    }
+  },
+
+  // --- Floor 5: Nicol, Dragon Overlord ---
+  {
+    name: 'Nicol',
+    title: 'Dragon Overlord',
+    avatarEmoji: '🐉',
     maxHp: 60,
-    avatarIcon: '🛡️',
-    getIntents: (turn: number, enemyState: EntityState): EnemyIntent => {
-      if (turn % 2 === 1) {
-        return { type: 'DEFEND', value: 10, description: 'Bulwark Defense (+10 block)' };
+    deck: [],
+    act: (ctx: GameContext) => {
+      const turnPhase = Math.floor(Math.random() * 3);
+      if (turnPhase === 0 && ctx.enemyBoard.length < 3) {
+        const dragon = makeEnemyCard('Hellkite Whelp', 3, 3, 3, ['FLYING', 'HASTE'], '🐲');
+        ctx.summonCreature(dragon, 'enemy');
+        ctx.log('Nicol summoned a Hellkite Whelp (3/3 Flying, Haste)!');
+      } else if (turnPhase === 1 && ctx.playerBoard.length > 0) {
+        // Flame breath against player board
+        sound.playSpell();
+        [...ctx.playerBoard].forEach(c => {
+          c.currentToughness -= 2;
+          if (c.currentToughness <= 0) ctx.destroyCreature(c.instanceId);
+        });
+        ctx.dealDamageToHero('player', 3);
+        ctx.log('Nicol unleashed Firestorm: 2 damage to all your creatures, 3 to Hero!');
       } else {
-        const bashDamage = Math.max(8, enemyState.block);
-        return { type: 'ATTACK', value: bashDamage, description: `Shield Bash (${bashDamage} dmg)` };
-      }
-    },
-    executeIntent: (intent: EnemyIntent, ctx: GameContext) => {
-      if (intent.type === 'DEFEND') {
-        sounds.playBlock();
-        ctx.gainBlock('enemy', intent.value);
-      } else {
-        sounds.playAttack();
-        ctx.dealDamage('player', intent.value);
-      }
-    }
-  },
-
-  // --- Floor 5: Final Boss (Dungeon Dragon) ---
-  {
-    name: 'Dungeon Dragon',
-    maxHp: 90,
-    avatarIcon: '🐉',
-    getIntents: (turn: number): EnemyIntent => {
-      const step = ((turn - 1) % 4) + 1;
-      if (step === 1) {
-        return { type: 'BUFF', value: 2, description: 'Draconic Roar (+8 block, +2 Str)' };
-      } else if (step === 2) {
-        return { type: 'ATTACK', value: 14, description: 'Flame Breath (14 dmg)' };
-      } else if (step === 3) {
-        return { type: 'ATTACK', value: 14, description: 'Dual Claw Strikes (7x2 dmg)' };
-      } else {
-        return { type: 'DEBUFF', value: 0, description: 'Catching Breath (Vulnerable, resting)' };
-      }
-    },
-    executeIntent: (intent: EnemyIntent, ctx: GameContext) => {
-      if (intent.type === 'BUFF') {
-        sounds.playBuff();
-        ctx.gainBlock('enemy', 8);
-        ctx.enemy.strength += 2;
-        ctx.log('The Dragon roars menacingly, gaining scales and raw fury!');
-      } else if (intent.type === 'ATTACK') {
-        sounds.playAttack();
-        ctx.dealDamage('player', intent.value);
-      } else {
-        sounds.playBuff();
-        ctx.enemy.vulnerable += 1;
-        ctx.log('The Dragon is exhausted from breath attacks and rests! (+1 Vulnerable)');
+        sound.playSpell();
+        ctx.dealDamageToHero('player', 5);
+        ctx.log('Nicol hurled Draconic Lightning for 5 direct damage!');
       }
     }
   }
