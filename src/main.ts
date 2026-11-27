@@ -1,161 +1,185 @@
 import './style.css';
-import { GameEngine } from './game';
-import { Card } from './types';
-import { sounds } from './sound';
+import { MagicSpireEngine } from './game';
+import { Card, CreatureInstance } from './types';
+import { sound } from './sound';
 
-const game = new GameEngine();
+const engine = new MagicSpireEngine();
 
-// DOM References
-const floorIndicator = document.getElementById('floor-indicator')!;
-const soundToggleBtn = document.getElementById('btn-sound')!;
-const restartRunBtn = document.getElementById('btn-restart')!;
+// DOM elements
+const floorLabel = document.getElementById('floor-label')!;
+const btnSound = document.getElementById('btn-sound')!;
+const btnRestart = document.getElementById('btn-restart')!;
 
-const playerNameEl = document.getElementById('player-name')!;
-const playerHpBar = document.getElementById('player-hp-bar')!;
-const playerHpText = document.getElementById('player-hp-text')!;
-const playerBlockBadge = document.getElementById('player-block')!;
-const playerStatusBadges = document.getElementById('player-statuses')!;
-
-const enemyNameEl = document.getElementById('enemy-name')!;
-const enemyAvatarEl = document.getElementById('enemy-avatar')!;
-const enemyHpBar = document.getElementById('enemy-hp-bar')!;
+const enemyAvatar = document.getElementById('enemy-avatar')!;
+const enemyName = document.getElementById('enemy-name')!;
+const enemyHpFill = document.getElementById('enemy-hp-fill')!;
 const enemyHpText = document.getElementById('enemy-hp-text')!;
-const enemyBlockBadge = document.getElementById('enemy-block')!;
-const enemyIntentEl = document.getElementById('enemy-intent')!;
-const enemyStatusBadges = document.getElementById('enemy-statuses')!;
+const enemyBattlefield = document.getElementById('enemy-battlefield')!;
 
-const energyText = document.getElementById('energy-value')!;
-const drawCountEl = document.getElementById('draw-count')!;
-const discardCountEl = document.getElementById('discard-count')!;
-const endTurnBtn = document.getElementById('btn-end-turn') as HTMLButtonElement;
-const handContainer = document.getElementById('hand-container')!;
-const battleFeed = document.getElementById('battle-feed')!;
+const logText = document.getElementById('log-text')!;
+const btnEndTurn = document.getElementById('btn-end-turn') as HTMLButtonElement;
+
+const playerAvatar = document.getElementById('player-avatar')!;
+const playerName = document.getElementById('player-name')!;
+const playerHpFill = document.getElementById('player-hp-fill')!;
+const playerHpText = document.getElementById('player-hp-text')!;
+const playerManaText = document.getElementById('player-mana-text')!;
+const playerBattlefield = document.getElementById('player-battlefield')!;
+const playerHand = document.getElementById('player-hand')!;
 
 const modalOverlay = document.getElementById('modal-overlay')!;
 const modalTitle = document.getElementById('modal-title')!;
 const modalSubtitle = document.getElementById('modal-subtitle')!;
 const modalBody = document.getElementById('modal-body')!;
-const modalActionPrimary = document.getElementById('modal-btn-primary') as HTMLButtonElement;
-const modalActionSecondary = document.getElementById('modal-btn-secondary') as HTMLButtonElement;
+const modalBtnSkip = document.getElementById('modal-btn-skip') as HTMLButtonElement;
+const modalBtnAction = document.getElementById('modal-btn-action') as HTMLButtonElement;
 
-// Helper to get card icon based on type
-function getCardIcon(card: Card): string {
-  if (card.name.includes('Strike')) return '⚔️';
-  if (card.name.includes('Defend') || card.name.includes('Wall') || card.name.includes('Dodge')) return '🛡️';
-  if (card.name.includes('Poison') || card.name.includes('Noxious')) return '🧪';
-  if (card.name.includes('Sharpen')) return '✨';
-  if (card.name.includes('Expose')) return '👁️';
-  if (card.name.includes('Blood')) return '🩸';
-  return '⚡';
+function renderMTGCardElement(card: Card, canCast: boolean, onCardClick: () => void): HTMLElement {
+  const el = document.createElement('div');
+  el.className = `mtg-card ${canCast ? '' : 'cant-cast'}`;
+
+  const typeLabel = card.type === 'CREATURE'
+    ? `Creature — ${card.subType || 'Minion'}`
+    : `Spell — ${card.subType || 'Instant'}`;
+
+  const ptHtml = card.type === 'CREATURE'
+    ? `<div class="mtg-power-toughness">${card.power} / ${card.toughness}</div>`
+    : '';
+
+  el.innerHTML = `
+    <div class="mtg-card-header">
+      <span class="mtg-card-title">${card.name}</span>
+      <span class="mtg-mana-cost">${card.manaCost}</span>
+    </div>
+    <div class="mtg-card-art">${card.artEmoji}</div>
+    <div class="mtg-card-typebar">${typeLabel}</div>
+    <div class="mtg-card-text">${card.description}</div>
+    ${ptHtml}
+  `;
+
+  el.addEventListener('click', (e) => {
+    e.stopPropagation();
+    onCardClick();
+  });
+
+  return el;
 }
 
-function renderUI() {
-  // Floor & Meta
-  floorIndicator.innerText = `Floor ${game.currentFloorIndex + 1} / 5: ${game.enemy.name}`;
+function renderCreatureToken(creature: CreatureInstance, isEnemy: boolean): HTMLElement {
+  const token = document.createElement('div');
+  const isSelectedAttacker = engine.selectedAttacker?.instanceId === creature.instanceId;
+  const isTapped = creature.isTapped;
+  const canAttack = !isEnemy && !isTapped && creature.canAttack && engine.phase === 'PLAYER_TURN';
 
-  // Player Stats
-  playerNameEl.innerText = game.player.name;
-  const playerHpPct = Math.max(0, (game.player.currentHp / game.player.maxHp) * 100);
-  playerHpBar.style.width = `${playerHpPct}%`;
-  playerHpText.innerText = `${game.player.currentHp} / ${game.player.maxHp} HP`;
+  // Determine if this creature is a valid target
+  const isTargetable = isEnemy && (
+    engine.selectedAttacker !== null ||
+    (engine.selectedSpellToCast !== null && engine.selectedSpellToCast.spellTarget !== 'ENEMY_HERO')
+  );
 
-  if (game.player.block > 0) {
-    playerBlockBadge.style.display = 'inline-flex';
-    playerBlockBadge.innerText = `🛡️ ${game.player.block} Block`;
+  token.className = `creature-token ${canAttack ? 'can-attack' : ''} ${isSelectedAttacker ? 'selected-attacker' : ''} ${isTapped ? 'tapped' : ''} ${isTargetable ? 'targetable' : ''}`;
+
+  token.innerHTML = `
+    <div class="token-header">${creature.name}</div>
+    <div class="token-art">${creature.artEmoji}</div>
+    <div class="token-keywords">${creature.keywords.join(' • ') || 'Standard'}</div>
+    <div class="token-stats">${creature.power} / ${creature.currentToughness}</div>
+  `;
+
+  token.addEventListener('click', (e) => {
+    e.stopPropagation();
+
+    // Friendly creature click: select attacker or spell target
+    if (!isEnemy) {
+      if (engine.selectedSpellToCast && engine.selectedSpellToCast.spellTarget === 'FRIENDLY_CREATURE') {
+        const spellIdx = engine.playerHand.indexOf(engine.selectedSpellToCast);
+        if (spellIdx !== -1) {
+          engine.playCardFromHand(spellIdx, creature.instanceId);
+        }
+        return;
+      }
+      engine.selectCreatureToAttack(creature);
+    } else {
+      // Enemy creature click: attack target or spell target
+      if (engine.selectedSpellToCast) {
+        const spellIdx = engine.playerHand.indexOf(engine.selectedSpellToCast);
+        if (spellIdx !== -1) {
+          engine.playCardFromHand(spellIdx, creature.instanceId);
+        }
+        return;
+      }
+      if (engine.selectedAttacker) {
+        engine.executeAttack(creature);
+      }
+    }
+  });
+
+  return token;
+}
+
+function updateUI() {
+  floorLabel.innerText = `Floor ${engine.currentFloorIndex + 1} / 5`;
+
+  // Enemy Hero
+  enemyName.innerText = engine.enemyHero.name;
+  enemyAvatar.innerText = engine.enemyHero.avatarEmoji;
+  const enemyPct = Math.max(0, (engine.enemyHero.currentHp / engine.enemyHero.maxHp) * 100);
+  enemyHpFill.style.width = `${enemyPct}%`;
+  enemyHpText.innerText = `${engine.enemyHero.currentHp} / ${engine.enemyHero.maxHp} HP`;
+
+  // Highlight enemy hero as target if attacker selected
+  const hasTaunt = engine.enemyBoard.some(c => c.keywords.includes('TAUNT'));
+  const attackerCanHitHero = engine.selectedAttacker && (!hasTaunt || engine.selectedAttacker.keywords.includes('FLYING'));
+  const spellCanHitHero = engine.selectedSpellToCast && (engine.selectedSpellToCast.spellTarget === 'ANY' || engine.selectedSpellToCast.spellTarget === 'ENEMY_HERO');
+
+  if (attackerCanHitHero || spellCanHitHero) {
+    enemyAvatar.classList.add('targetable');
   } else {
-    playerBlockBadge.style.display = 'none';
+    enemyAvatar.classList.remove('targetable');
   }
 
-  // Player Statuses
-  playerStatusBadges.innerHTML = '';
-  if (game.player.strength > 0) {
-    playerStatusBadges.innerHTML += `<span class="badge badge-strength">⚔️ +${game.player.strength} Str</span>`;
-  }
-  if (game.player.poison > 0) {
-    playerStatusBadges.innerHTML += `<span class="badge badge-poison">🧪 ${game.player.poison} Poison</span>`;
-  }
-  if (game.player.vulnerable > 0) {
-    playerStatusBadges.innerHTML += `<span class="badge badge-vulnerable">🎯 Vulnerable (${game.player.vulnerable})</span>`;
-  }
+  // Player Hero
+  playerName.innerText = engine.playerHero.name;
+  playerAvatar.innerText = engine.playerHero.avatarEmoji;
+  const playerPct = Math.max(0, (engine.playerHero.currentHp / engine.playerHero.maxHp) * 100);
+  playerHpFill.style.width = `${playerPct}%`;
+  playerHpText.innerText = `${engine.playerHero.currentHp} / ${engine.playerHero.maxHp} HP`;
+  playerManaText.innerText = `${engine.playerHero.mana} / ${engine.playerHero.maxMana} Mana`;
 
-  // Enemy Stats
-  enemyNameEl.innerText = game.enemy.name;
-  const enemyHpPct = Math.max(0, (game.enemy.currentHp / game.enemy.maxHp) * 100);
-  enemyHpBar.style.width = `${enemyHpPct}%`;
-  enemyHpText.innerText = `${game.enemy.currentHp} / ${game.enemy.maxHp} HP`;
+  // Enemy Battlefield
+  enemyBattlefield.querySelectorAll('.creature-token').forEach(el => el.remove());
+  engine.enemyBoard.forEach(c => {
+    enemyBattlefield.appendChild(renderCreatureToken(c, true));
+  });
 
-  if (game.enemy.block > 0) {
-    enemyBlockBadge.style.display = 'inline-flex';
-    enemyBlockBadge.innerText = `🛡️ ${game.enemy.block} Block`;
-  } else {
-    enemyBlockBadge.style.display = 'none';
-  }
+  // Player Battlefield
+  playerBattlefield.querySelectorAll('.creature-token').forEach(el => el.remove());
+  engine.playerBoard.forEach(c => {
+    playerBattlefield.appendChild(renderCreatureToken(c, false));
+  });
 
-  // Enemy Intent
-  const intent = game.enemy.currentIntent;
-  const intentIcon = intent.type === 'ATTACK' ? '⚔️' : intent.type === 'DEFEND' ? '🛡️' : '✨';
-  enemyIntentEl.innerHTML = `${intentIcon} <span>${intent.description}</span>`;
-
-  // Enemy Statuses
-  enemyStatusBadges.innerHTML = '';
-  if (game.enemy.strength > 0) {
-    enemyStatusBadges.innerHTML += `<span class="badge badge-strength">⚔️ +${game.enemy.strength} Str</span>`;
-  }
-  if (game.enemy.poison > 0) {
-    enemyStatusBadges.innerHTML += `<span class="badge badge-poison">🧪 ${game.enemy.poison} Poison</span>`;
-  }
-  if (game.enemy.vulnerable > 0) {
-    enemyStatusBadges.innerHTML += `<span class="badge badge-vulnerable">🎯 Vulnerable (${game.enemy.vulnerable})</span>`;
-  }
-
-  // Energy & Deck Piles
-  energyText.innerText = `${game.player.energy} / ${game.player.maxEnergy}`;
-  drawCountEl.innerText = `${game.drawPile.length}`;
-  discardCountEl.innerText = `${game.discardPile.length}`;
-
-  endTurnBtn.disabled = game.phase !== 'PLAYER_TURN';
-
-  // Render Hand
-  handContainer.innerHTML = '';
-  game.hand.forEach((card, index) => {
-    const cardEl = document.createElement('div');
-    const canPlay = game.phase === 'PLAYER_TURN' && game.player.energy >= card.cost;
-    cardEl.className = `card-item card-${card.type} ${canPlay ? '' : 'cant-play'}`;
-
-    cardEl.innerHTML = `
-      <div class="card-top">
-        <span class="card-cost">${card.cost}</span>
-        <span class="card-name">${card.name}</span>
-      </div>
-      <div class="card-art">${getCardIcon(card)}</div>
-      <div class="card-desc">${card.description}</div>
-      <div class="card-footer">${card.type}</div>
-    `;
-
-    cardEl.addEventListener('click', () => {
-      if (canPlay) {
-        game.playCard(index);
+  // Hand
+  playerHand.innerHTML = '';
+  engine.playerHand.forEach((card, index) => {
+    const canCast = engine.phase === 'PLAYER_TURN' && engine.playerHero.mana >= card.manaCost;
+    const cardEl = renderMTGCardElement(card, canCast, () => {
+      if (canCast) {
+        engine.playCardFromHand(index);
       }
     });
-
-    handContainer.appendChild(cardEl);
+    playerHand.appendChild(cardEl);
   });
 
-  // Battle Feed / Logs
-  battleFeed.innerHTML = '';
-  game.logs.slice(0, 4).forEach((log, i) => {
-    const item = document.createElement('div');
-    item.className = `feed-item ${i === 0 ? 'latest' : ''}`;
-    item.innerText = log;
-    battleFeed.appendChild(item);
-  });
+  // Combat Log & End Turn
+  logText.innerText = engine.logs[0] || 'Ready for combat.';
+  btnEndTurn.disabled = engine.phase !== 'PLAYER_TURN';
 
-  // Modals management
-  if (game.phase === 'REWARD') {
+  // Modals
+  if (engine.phase === 'REWARD') {
     showRewardModal();
-  } else if (game.phase === 'VICTORY') {
+  } else if (engine.phase === 'VICTORY') {
     showVictoryModal();
-  } else if (game.phase === 'DEFEAT') {
+  } else if (engine.phase === 'DEFEAT') {
     showDefeatModal();
   } else {
     modalOverlay.style.display = 'none';
@@ -164,105 +188,81 @@ function renderUI() {
 
 function showRewardModal() {
   modalOverlay.style.display = 'flex';
-  modalTitle.innerText = 'Combat Victory!';
-  modalSubtitle.innerText = 'Choose 1 card to add to your deck, or skip to proceed:';
+  modalTitle.innerText = 'Floor Conquered!';
+  modalSubtitle.innerText = 'Draft 1 spell or creature into your permanent deck:';
   modalBody.innerHTML = '';
 
-  const cardsRow = document.createElement('div');
-  cardsRow.className = 'reward-cards-row';
-
-  game.rewardCards.forEach(card => {
-    const cardEl = document.createElement('div');
-    cardEl.className = `card-item card-${card.type}`;
-    cardEl.style.cursor = 'pointer';
-    cardEl.innerHTML = `
-      <div class="card-top">
-        <span class="card-cost">${card.cost}</span>
-        <span class="card-name">${card.name}</span>
-      </div>
-      <div class="card-art">${getCardIcon(card)}</div>
-      <div class="card-desc">${card.description}</div>
-      <div class="card-footer">${card.type}</div>
-    `;
-
-    cardEl.addEventListener('click', () => {
-      game.draftCard(card);
+  engine.rewardCards.forEach(card => {
+    const cardEl = renderMTGCardElement(card, true, () => {
+      engine.draftRewardCard(card);
     });
-
-    cardsRow.appendChild(cardEl);
+    modalBody.appendChild(cardEl);
   });
 
-  modalBody.appendChild(cardsRow);
+  modalBtnSkip.style.display = 'inline-block';
+  modalBtnSkip.innerText = 'Skip Reward';
+  modalBtnSkip.onclick = () => engine.skipReward();
 
-  modalActionPrimary.style.display = 'none';
-  modalActionSecondary.style.display = 'inline-block';
-  modalActionSecondary.innerText = 'Skip Card Reward';
-  modalActionSecondary.onclick = () => game.skipReward();
+  modalBtnAction.style.display = 'none';
 }
 
 function showVictoryModal() {
   modalOverlay.style.display = 'flex';
-  modalTitle.innerText = '🏆 You Conquered the Micro-Spire!';
-  modalSubtitle.innerText = 'All 5 dungeon floors have been cleared! Master strategist.';
-  modalBody.innerHTML = `
-    <p style="margin-bottom: 16px; color: #a8dadc;">Final Deck Size: ${game.masterDeck.length} cards | Remaining HP: ${game.player.currentHp} / ${game.player.maxHp}</p>
-  `;
+  modalTitle.innerText = '🏆 The Spire is Conquered!';
+  modalSubtitle.innerText = 'You defeated the Elder Dragon Nicol and ascended to legendary Archmage!';
+  modalBody.innerHTML = `<p style="font-size: 1rem; color: #caf0f8;">Master Deck: ${engine.masterDeck.length} cards | Remaining HP: ${engine.playerHero.currentHp} / ${engine.playerHero.maxHp}</p>`;
 
-  modalActionSecondary.style.display = 'none';
-  modalActionPrimary.style.display = 'inline-block';
-  modalActionPrimary.innerText = 'Play Again (Ascend Again)';
-  modalActionPrimary.onclick = () => {
-    game.startNewRun();
-  };
+  modalBtnSkip.style.display = 'none';
+  modalBtnAction.style.display = 'inline-block';
+  modalBtnAction.innerText = 'Ascend Again (New Run)';
+  modalBtnAction.onclick = () => engine.startNewRun();
 }
 
 function showDefeatModal() {
   modalOverlay.style.display = 'flex';
-  modalTitle.innerText = '💀 Defeated!';
-  modalSubtitle.innerText = `You perished on Floor ${game.currentFloorIndex + 1}.`;
-  modalBody.innerHTML = `
-    <p style="margin-bottom: 16px; color: #ffb4a2;">The monsters of the Spire proved too fierce this time.</p>
-  `;
+  modalTitle.innerText = '💀 Defeated';
+  modalSubtitle.innerText = `You fell on Floor ${engine.currentFloorIndex + 1}.`;
+  modalBody.innerHTML = '<p style="color: #ff99a8;">Your life force was exhausted by the creatures of the Spire.</p>';
 
-  modalActionSecondary.style.display = 'none';
-  modalActionPrimary.style.display = 'inline-block';
-  modalActionPrimary.innerText = 'Try Again';
-  modalActionPrimary.onclick = () => {
-    game.startNewRun();
-  };
+  modalBtnSkip.style.display = 'none';
+  modalBtnAction.style.display = 'inline-block';
+  modalBtnAction.innerText = 'Try Again';
+  modalBtnAction.onclick = () => engine.startNewRun();
 }
 
-// Visual impact effects
-game.onEntityHit = (target: 'player' | 'enemy') => {
-  const el = target === 'player' ? document.getElementById('player-avatar') : enemyAvatarEl;
-  if (el) {
-    el.classList.remove('shake');
-    // Force reflow
-    void el.offsetWidth;
-    el.classList.add('shake');
-  }
-};
-
-game.onStateChange = () => {
-  renderUI();
-};
-
 // Event Listeners
-endTurnBtn.addEventListener('click', () => {
-  game.endTurn();
+btnEndTurn.addEventListener('click', () => {
+  engine.endTurn();
 });
 
-restartRunBtn.addEventListener('click', () => {
-  if (confirm('Restart current run from Floor 1?')) {
-    game.startNewRun();
+btnRestart.addEventListener('click', () => {
+  if (confirm('Restart run from Floor 1?')) {
+    engine.startNewRun();
   }
 });
 
-let isAudioOn = true;
-soundToggleBtn.addEventListener('click', () => {
-  isAudioOn = sounds.toggleSound();
-  soundToggleBtn.innerText = isAudioOn ? '🔊 Sound: On' : '🔇 Sound: Off';
+btnSound.addEventListener('click', () => {
+  const on = sound.toggle();
+  btnSound.innerText = on ? '🔊 Audio: On' : '🔇 Audio: Off';
 });
+
+// Attacking enemy hero directly
+enemyAvatar.addEventListener('click', () => {
+  if (engine.selectedSpellToCast && (engine.selectedSpellToCast.spellTarget === 'ANY' || engine.selectedSpellToCast.spellTarget === 'ENEMY_HERO')) {
+    const idx = engine.playerHand.indexOf(engine.selectedSpellToCast);
+    if (idx !== -1) {
+      engine.playCardFromHand(idx, 'enemy_hero');
+    }
+    return;
+  }
+  if (engine.selectedAttacker) {
+    engine.executeAttack('enemy_hero');
+  }
+});
+
+engine.onStateChange = () => {
+  updateUI();
+};
 
 // Initial Render
-renderUI();
+updateUI();

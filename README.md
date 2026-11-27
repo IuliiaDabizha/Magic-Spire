@@ -1,47 +1,65 @@
-# Micro-Spire
+# Magic Spire: The Gathering Roguelike
 
-A lightweight, turn-based roguelike deck-builder web game built with TypeScript, Vite, and modern CSS, inspired by *Slay the Spire*.
+A turn-based, deck-building web game inspired by **Magic: The Gathering (MTG)** combined with a **5-floor roguelike dungeon climb**.
 
 ---
 
-## Quick Start
+## Quick Start with Docker
 
-### 1. Install & Run Dev Server
+The project comes fully containerized with a multi-stage `Dockerfile` and `docker-compose.yml` served via Nginx.
+
 ```bash
+cd ~/project1
+
+# Start the game container
+docker compose up -d --build
+```
+
+Open your browser to:
+**`http://localhost:8000`**
+
+To stop the container:
+```bash
+docker compose down
+```
+
+---
+
+## Running Locally (without Docker)
+
+```bash
+cd ~/project1
 npm install
 npm run dev
 ```
-Open the local URL (usually `http://localhost:5173`) in your browser to play immediately!
-
-### 2. Build for Production
-```bash
-npm run build
-npm run preview
-```
-This compiles TypeScript and outputs optimized static assets into the `dist/` directory.
+Open **`http://localhost:5173`** in your browser.
 
 ---
 
-## Gameplay Mechanics
+## Magic: The Gathering Mechanics
 
-1. **Energy & Hand**:
-   - Each turn, you draw 4 cards and start with 3 Energy.
-   - Playing a card costs Energy (0 to 2). Unused energy and leftover cards expire at the end of the turn.
-2. **Intent Telegraphing**:
-   - Above the enemy, their telegraphed move for the turn is displayed (Attack damage, Shield gain, or Buff).
-   - Use this information strategically to decide whether to play defense or all-out attack.
-3. **Status Effects**:
-   - **Poison**: Deals direct damage to HP at the start of each turn, bypassing Block.
-   - **Strength**: Adds flat damage to every attack card played.
-   - **Vulnerable**: Takes +50% extra damage from incoming attacks.
-4. **Dungeon Progression (5 Floors)**:
-   - **Floor 1**: Acid Slime (HP: 24)
-   - **Floor 2**: Goblin Scout (HP: 35)
-   - **Floor 3**: Dark Cultist (HP: 48 - scaling damage)
-   - **Floor 4**: Armored Knight (HP: 60 - massive shields)
-   - **Floor 5**: Final Boss: Dungeon Dragon (HP: 90)
-5. **Card Draft & Recovery**:
-   - Defeating an enemy heals 10 HP and offers 3 random cards to draft into your master deck.
+1. **Mana Progression**:
+   - Max Mana starts at 1 on Turn 1 and increases by +1 each turn (up to 10 Mana), refilling to maximum at the start of every turn.
+2. **Creature Battlefield & Stats**:
+   - Each creature features **Power / Toughness** (e.g. `2 / 2`).
+   - **Tapping**: Attacking with a creature taps it (tilts 12°); tapped creatures untap at the start of your turn.
+   - **Summoning Sickness**: Summoned creatures cannot attack on the turn they enter the battlefield unless they have **Haste**.
+3. **Keywords**:
+   - **Haste**: Can attack immediately on the turn it is summoned.
+   - **Taunt**: Opponents must attack this creature before striking your Hero.
+   - **Flying**: Bypasses grounded enemy blockers to strike any target.
+   - **Lifelink**: Deals damage and heals your Hero by the same amount.
+   - **Deathtouch**: Any damage dealt destroys the target creature regardless of its toughness.
+4. **Spells & Direct Damage**:
+   - Spells like *Lightning Bolt*, *Giant Growth*, *Fireball*, and *Wrath of God* can be cast targeting creatures or the enemy Hero.
+5. **5 Floors Roguelike Progression**:
+   - **Floor 1**: *Krenko, Goblin Chieftain* (Fast goblin horde & grenades)
+   - **Floor 2**: *Nissa, Deepwood Dryad* (Defensive treants & beast buffs)
+   - **Floor 3**: *Liliana, Lich Sorceress* (Deathtouch undead & life drain)
+   - **Floor 4**: *Karn, Golem Titan* (Armored colossi & steam blasts)
+   - **Floor 5**: *Nicol, Dragon Overlord* (Flying dragons & apocalyptic firestorms)
+6. **Card Drafting**:
+   - Defeating a floor boss heals 6 HP and presents 3 random MTG cards to draft into your permanent spellbook.
 
 ---
 
@@ -49,16 +67,18 @@ This compiles TypeScript and outputs optimized static assets into the `dist/` di
 
 ```
 project1/
+├── Dockerfile              # Multi-stage production build (Node -> Nginx Alpine)
+├── docker-compose.yml      # Service configuration (ports 8000:80)
+├── nginx.conf              # Production web server configuration
 ├── index.html              # Game arena DOM layout & modals
 ├── package.json            # Scripts & dependencies (Vite + TypeScript)
 ├── tsconfig.json           # Modern TypeScript configuration
-├── dist/                   # Production build output
 └── src/
-    ├── types.ts            # Type definitions (CombatState, Cards, Intents)
-    ├── cards.ts            # Starter deck & draftable reward cards catalog
-    ├── enemies.ts          # The 5 dungeon floor encounters & move logic
-    ├── game.ts             # Deterministic combat state machine engine
-    ├── sound.ts            # Web Audio API sound synthesis (zero asset lag)
-    ├── style.css           # Dark fantasy game UI, card styling, and animations
-    └── main.ts             # UI rendering & interaction controller
+    ├── types.ts            # Type definitions (CreatureInstance, Card, Keywords)
+    ├── cards.ts            # MTG starter deck & draftable reward cards catalog
+    ├── enemies.ts          # The 5 dungeon floor bosses & AI summon logic
+    ├── game.ts             # MTG turn engine, mana curve, tapping, and combat
+    ├── sound.ts            # Web Audio API sound synthesis (summon, clash, spells)
+    ├── style.css           # MTG card styling, battlefield zones, animations
+    └── main.ts             # UI rendering, creature selection & combat targeting
 ```
