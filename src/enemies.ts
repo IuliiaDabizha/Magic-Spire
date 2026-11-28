@@ -8,12 +8,14 @@ function makeEnemyCard(name: string, cost: number, power: number, toughness: num
     name,
     manaCost: cost,
     type: 'CREATURE',
+    rarity: 'COMMON',
+    price: 30,
     subType: 'Minion',
     power,
     toughness,
     keywords,
     artEmoji,
-    description: `${keywords.join(', ')}`
+    description: `${keywords.join(', ') || 'Standard'}`
   };
 }
 
@@ -24,6 +26,7 @@ export const FLOOR_BOSSES: BossConfig[] = [
     title: 'Goblin Chieftain',
     avatarEmoji: '👺',
     maxHp: 20,
+    goldReward: 50,
     deck: [],
     act: (ctx: GameContext) => {
       // Turn 1-2: Summons fast goblins
@@ -46,6 +49,7 @@ export const FLOOR_BOSSES: BossConfig[] = [
     title: 'Deepwood Dryad',
     avatarEmoji: '🧝‍♀️',
     maxHp: 28,
+    goldReward: 75,
     deck: [],
     act: (ctx: GameContext) => {
       // Summons beasts and taunt defenders
@@ -75,6 +79,7 @@ export const FLOOR_BOSSES: BossConfig[] = [
     title: 'Lich Sorceress',
     avatarEmoji: '💀',
     maxHp: 36,
+    goldReward: 100,
     deck: [],
     act: (ctx: GameContext) => {
       if (ctx.enemyBoard.length < 2) {
@@ -97,20 +102,18 @@ export const FLOOR_BOSSES: BossConfig[] = [
     title: 'Golem Titan',
     avatarEmoji: '🤖',
     maxHp: 46,
+    goldReward: 130,
     deck: [],
     act: (ctx: GameContext) => {
-      if (ctx.enemyBoard.length < 2) {
-        const golem = makeEnemyCard('Iron Colossus', 4, 3, 5, ['TAUNT'], '🛡️');
+      if (ctx.enemyBoard.length === 0) {
+        const golem = makeEnemyCard('Iron Colossus', 5, 4, 6, ['TAUNT'], '⚙️');
         ctx.summonCreature(golem, 'enemy');
-        ctx.log('Karn forged an Iron Colossus (3/5 Taunt)!');
-      } else if (ctx.enemyBoard.length < 3) {
-        const drake = makeEnemyCard('Clockwork Gargoyle', 3, 3, 3, ['FLYING'], '🦅');
-        ctx.summonCreature(drake, 'enemy');
-        ctx.log('Karn activated a Clockwork Gargoyle (3/3 Flying)!');
+        ctx.log('Karn constructed an Iron Colossus (4/6 Taunt)!');
       } else {
+        // Steam Blast
         sound.playSpell();
         ctx.dealDamageToHero('player', 4);
-        ctx.log('Karn fired a Steam Blast for 4 damage!');
+        ctx.log('Karn vented boiling Steam Blast for 4 damage to your Hero!');
       }
     }
   },
@@ -119,28 +122,25 @@ export const FLOOR_BOSSES: BossConfig[] = [
   {
     name: 'Nicol',
     title: 'Dragon Overlord',
-    avatarEmoji: '🐉',
+    avatarEmoji: '🐲',
     maxHp: 60,
+    goldReward: 250,
     deck: [],
     act: (ctx: GameContext) => {
-      const turnPhase = Math.floor(Math.random() * 3);
-      if (turnPhase === 0 && ctx.enemyBoard.length < 3) {
-        const dragon = makeEnemyCard('Hellkite Whelp', 3, 3, 3, ['FLYING', 'HASTE'], '🐲');
-        ctx.summonCreature(dragon, 'enemy');
-        ctx.log('Nicol summoned a Hellkite Whelp (3/3 Flying, Haste)!');
-      } else if (turnPhase === 1 && ctx.playerBoard.length > 0) {
-        // Flame breath against player board
-        sound.playSpell();
-        [...ctx.playerBoard].forEach(c => {
-          c.currentToughness -= 2;
-          if (c.currentToughness <= 0) ctx.destroyCreature(c.instanceId);
-        });
-        ctx.dealDamageToHero('player', 3);
-        ctx.log('Nicol unleashed Firestorm: 2 damage to all your creatures, 3 to Hero!');
+      if (ctx.enemyBoard.length < 2) {
+        const dragonWhelp = makeEnemyCard('Hellkite Whelp', 3, 3, 3, ['FLYING', 'HASTE'], '🔥');
+        ctx.summonCreature(dragonWhelp, 'enemy');
+        ctx.log('Nicol summoned a Hellkite Whelp (3/3 Flying Haste)!');
       } else {
+        // Cataclysmic Breath
         sound.playSpell();
         ctx.dealDamageToHero('player', 5);
-        ctx.log('Nicol hurled Draconic Lightning for 5 direct damage!');
+        // Also damage player's frontline creatures
+        ctx.playerBoard.forEach(c => {
+          c.currentToughness -= 1;
+        });
+        ctx.playerBoard = ctx.playerBoard.filter(c => c.currentToughness > 0);
+        ctx.log('Nicol unleashed Cataclysmic Breath! 5 damage to Hero and scorched all minions!');
       }
     }
   }
