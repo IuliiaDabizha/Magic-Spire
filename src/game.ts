@@ -18,6 +18,7 @@ export class MagicSpireEngine {
     maxHp: 25,
     mana: 1,
     maxMana: 1,
+    bonusMaxMana: 0,
     shield: 0,
     gold: 50
   };
@@ -29,6 +30,7 @@ export class MagicSpireEngine {
     maxHp: 20,
     mana: 1,
     maxMana: 1,
+    bonusMaxMana: 0,
     shield: 0,
     gold: 0
   };
@@ -45,6 +47,9 @@ export class MagicSpireEngine {
   public playerLibrary: Card[] = [];
   public playerHand: Card[] = [];
   public playerGraveyard: Card[] = [];
+
+  // Channeling state
+  public channeledThisTurn: boolean = false;
 
   // Shop
   public shopStock: Card[] = [];
@@ -78,6 +83,7 @@ export class MagicSpireEngine {
       maxHp: 25,
       mana: 1,
       maxMana: 1,
+      bonusMaxMana: 0,
       shield: 0,
       gold: 50
     };
@@ -111,6 +117,7 @@ export class MagicSpireEngine {
       maxHp: boss.maxHp,
       mana: 1,
       maxMana: 1,
+      bonusMaxMana: 0,
       shield: 0,
       gold: 0
     };
@@ -119,14 +126,7 @@ export class MagicSpireEngine {
     this.enemyBoard = [];
     this.selectedAttacker = null;
     this.selectedSpellToCast = null;
-
-    // Check mirror shield artifact
-    if (this.hasArtifact('MIRROR_SHIELD')) {
-      this.playerHero.shield = 6;
-      this.log('🪞 Mirror Shield raised a barrier of 6 Shield for this combat!');
-    } else {
-      this.playerHero.shield = 0;
-    }
+    this.playerHero.shield = 0;
 
     // Shuffle master deck into library
     this.playerLibrary = [...this.masterDeck].sort(() => 0.5 - Math.random());
@@ -154,26 +154,26 @@ export class MagicSpireEngine {
     this.phase = 'PLAYER_TURN';
     this.selectedAttacker = null;
     this.selectedSpellToCast = null;
+    this.channeledThisTurn = false;
 
     if (!isFirstTurn) {
       this.turn += 1;
-      // Draw standard card
       this.drawCardFromLibrary('player');
     }
 
-    // Mana Progression: +1 or +2 if Mana Flare is active
-    let manaGrowth = this.hasEnchantment('MANA_FLARE') ? 2 : 1;
-    let baseMana = Math.min(10, 1 + (this.turn - 1) * manaGrowth);
+    // Mana Progression: +1 each turn, + permanent bonus, + Mana Vault artifact
+    let baseMana = Math.min(10, this.turn + this.playerHero.bonusMaxMana);
     if (this.hasArtifact('MANA_VAULT')) {
-      baseMana = Math.min(10, baseMana + 1);
+      baseMana = Math.min(12, baseMana + 1);
     }
     this.playerHero.maxMana = baseMana;
     this.playerHero.mana = this.playerHero.maxMana;
 
-    // Untap player creatures and remove summoning sickness
+    // Untap creatures; SHIELD / DEFENDER creatures CANNOT attack!
     this.playerBoard.forEach(c => {
       c.isTapped = false;
-      c.canAttack = true;
+      const isShield = c.keywords.includes('DEFENDER') || c.keywords.includes('SHIELD');
+      c.canAttack = !isShield;
     });
 
     // Artifact / Enchantment turn start effects
@@ -184,8 +184,34 @@ export class MagicSpireEngine {
       if (ench.onTurnStart) ench.onTurnStart(this.getContext());
     });
 
-    this.log(`Turn ${this.turn}: Mana replenished to ${this.playerHero.mana}! Untapped all creatures.`);
+    this.log(`Turn ${this.turn}: Replenished to ${this.playerHero.mana} Mana! Untapped battlefront.`);
     this.notifyUpdate();
+  }
+
+  // --- Channel Mana Action (Possibility to get more mana) ---
+  public channelMana(): boolean {
+    if (this.phase !== 'PLAYER_TURN') return false;
+
+    // First channel in turn is free (+1 Mana), subsequent channels cost 10 Gold (+2 Mana)
+    if (!this.channeledThisTurn) {
+      this.channeledThisTurn = true;
+      this.playerHero.mana += 1;
+      sound.playArtifact();
+      this.log('⚡ Channeled ambient leyline energy: Gained +1 Mana for this turn!');
+      this.notifyUpdate();
+      return true;
+    } else {
+      if (this.playerHero.gold < 10) {
+        this.log('Not enough Gold to channel more mana! Requires 🪙 10 Gold.');
+        return false;
+      }
+      this.playerHero.gold -= 10;
+      this.playerHero.mana += 2;
+      sound.playArtifact();
+      this.log('⚡ Transmuted 10 Gold into +2 Mana!');
+      this.notifyUpdate();
+      return true;
+    }
   }
 
   public playCardFromHand(cardIndex: number, targetId: string | null = null): boolean {
@@ -194,7 +220,7 @@ export class MagicSpireEngine {
     if (!card) return false;
 
     if (this.playerHero.mana < card.manaCost) {
-      this.log(`Not enough Mana for ${card.name}! Needs ${card.manaCost} Mana.`);
+      this.log(`Not enough Mana for ${card.name}! Needs ${card.manaCost} Mana (You have ${this.playerHero.mana}). Click "⚡ Channel Mana" or play mana crystals to get more!`);
       return false;
     }
 
@@ -215,7 +241,12 @@ export class MagicSpireEngine {
 
     if (card.type === 'CREATURE') {
       this.spawnCreature(card, 'player');
-      this.log(`Summoned ${card.name} (${card.power}/${card.toughness}) to the battlefield!`);
+      const isShield = card.keywords?.includes('DEFENDER') || card.keywords?.includes('SHIELD');
+      if (isShield) {
+        this.log(`Deployed Shield Guard ${card.name} (0/${card.toughness}) to guard your Hero! (Cannot attack).`);
+      } else {
+        this.log(`Summoned ${card.name} (${card.power}/${card.toughness}) to the battlefield!`);
+      }
     } else if (card.type === 'ARTIFACT') {
       this.activeArtifacts.push(card);
       sound.playArtifact();
@@ -243,6 +274,12 @@ export class MagicSpireEngine {
     if (this.phase !== 'PLAYER_TURN') return;
     if (creature.owner !== 'player') return;
 
+    // Shield creatures cannot attack!
+    if (creature.keywords.includes('DEFENDER') || creature.keywords.includes('SHIELD') || creature.power === 0) {
+      this.log('🛡️ Shield guards cannot attack! Their duty is solely to absorb blows and protect your Hero.');
+      return;
+    }
+
     if (creature.isTapped) {
       this.log(`${creature.name} is tapped (already attacked this turn)!`);
       return;
@@ -267,12 +304,12 @@ export class MagicSpireEngine {
     const attacker = this.selectedAttacker;
 
     // Taunt check
-    const enemyTauntCreatures = this.enemyBoard.filter(c => c.keywords.includes('TAUNT'));
+    const enemyTauntCreatures = this.enemyBoard.filter(c => c.keywords.includes('TAUNT') || c.keywords.includes('DEFENDER'));
     const isTauntEnforced = enemyTauntCreatures.length > 0 && !attacker.keywords.includes('FLYING');
 
     if (isTauntEnforced) {
-      if (target === 'enemy_hero' || !target.keywords.includes('TAUNT')) {
-        this.log(`Enemy has Taunt guards! You must attack ${enemyTauntCreatures[0].name} first.`);
+      if (target === 'enemy_hero' || !(target.keywords.includes('TAUNT') || target.keywords.includes('DEFENDER'))) {
+        this.log(`Enemy has guards protecting their Hero! You must destroy ${enemyTauntCreatures[0].name} first.`);
         return;
       }
     }
@@ -282,19 +319,16 @@ export class MagicSpireEngine {
     sound.playAttack();
 
     if (target === 'enemy_hero') {
-      // Direct Hero strike
       this.damageHero('enemy', attacker.power);
       this.log(`${attacker.name} attacked the enemy Hero directly for ${attacker.power} damage!`);
 
-      // Lifelink keyword
       if (attacker.keywords.includes('LIFELINK')) {
         this.healHero('player', attacker.power);
         this.log(`Lifelink restored ${attacker.power} HP to your Hero!`);
       }
     } else {
-      // Creature Trade
       const defender = target;
-      this.log(`${attacker.name} clashed with ${defender.name}!`);
+      this.log(`${attacker.name} struck defender ${defender.name}!`);
 
       const attackerHasDeathtouch = attacker.keywords.includes('DEATHTOUCH');
       const defenderHasDeathtouch = defender.keywords.includes('DEATHTOUCH');
@@ -305,17 +339,18 @@ export class MagicSpireEngine {
         defender.currentToughness -= attacker.power;
       }
 
-      if (defenderHasDeathtouch) {
-        attacker.currentToughness = 0;
-      } else {
-        attacker.currentToughness -= defender.power;
+      if (defender.power > 0) {
+        if (defenderHasDeathtouch) {
+          attacker.currentToughness = 0;
+        } else {
+          attacker.currentToughness -= defender.power;
+        }
       }
 
       if (attacker.keywords.includes('LIFELINK')) {
         this.healHero('player', attacker.power);
       }
 
-      // Check casualties
       if (defender.currentToughness <= 0) {
         this.killCreature(defender.instanceId);
       }
@@ -345,7 +380,8 @@ export class MagicSpireEngine {
     // Untap enemy creatures
     this.enemyBoard.forEach(c => {
       c.isTapped = false;
-      c.canAttack = true;
+      const isShield = c.keywords.includes('DEFENDER') || c.keywords.includes('SHIELD');
+      c.canAttack = !isShield;
     });
 
     // Boss Acts
@@ -355,35 +391,30 @@ export class MagicSpireEngine {
     // Enemy creatures attack
     setTimeout(() => {
       this.enemyBoard.forEach(attacker => {
-        if (!attacker.isTapped && attacker.currentToughness > 0) {
+        if (!attacker.isTapped && attacker.currentToughness > 0 && attacker.power > 0) {
           attacker.isTapped = true;
 
-          // Check if player has Taunt
-          const playerTaunts = this.playerBoard.filter(c => c.keywords.includes('TAUNT'));
-          if (playerTaunts.length > 0) {
-            const defender = playerTaunts[0];
-            defender.currentToughness -= attacker.power;
-            attacker.currentToughness -= defender.power;
-            this.log(`Enemy ${attacker.name} attacked guard ${defender.name} for ${attacker.power} damage!`);
-            if (defender.currentToughness <= 0) this.killCreature(defender.instanceId);
-            if (attacker.currentToughness <= 0) this.killCreature(attacker.instanceId);
-          } else {
-            // Direct strike at Player Hero
-            let damage = attacker.power;
-            if (this.hasEnchantment('SANCTUARY')) {
-              damage = Math.max(1, damage - 1);
-            }
-            this.log(`Enemy ${attacker.name} struck your Hero for ${damage} damage!`);
-            this.damageHero('player', damage);
+          // Check if player has Shield or Taunt defenders guarding them
+          const playerGuards = this.playerBoard.filter(c => c.keywords.includes('DEFENDER') || c.keywords.includes('SHIELD') || c.keywords.includes('TAUNT'));
 
-            // Spiked barricade reflection
-            if (this.hasArtifact('SPIKED_BARRICADE')) {
-              attacker.currentToughness -= 2;
-              this.log(`🚧 Spiked Barricade dealt 2 reflect damage to ${attacker.name}!`);
-              if (attacker.currentToughness <= 0) {
-                this.killCreature(attacker.instanceId);
-              }
+          if (playerGuards.length > 0) {
+            const shieldGuard = playerGuards[0];
+            shieldGuard.currentToughness -= attacker.power;
+            if (shieldGuard.power > 0) {
+              attacker.currentToughness -= shieldGuard.power;
             }
+            this.log(`🛡️ Guard ${shieldGuard.name} blocked attack from ${attacker.name}! Took ${attacker.power} damage.`);
+            if (shieldGuard.currentToughness <= 0) {
+              this.log(`🛡️ ${shieldGuard.name} was broken!`);
+              this.killCreature(shieldGuard.instanceId);
+            }
+            if (attacker.currentToughness <= 0) {
+              this.killCreature(attacker.instanceId);
+            }
+          } else {
+            // Direct strike at Player Hero (absorbed by Hero Shield first)
+            this.log(`Enemy ${attacker.name} struck at your Hero for ${attacker.power} damage!`);
+            this.damageHero('player', attacker.power);
           }
         }
       });
@@ -411,13 +442,11 @@ export class MagicSpireEngine {
       this.currentScreen = 'ARENA';
       this.log('You conquered the Spire! All 5 floors cleared!');
     } else {
-      // Enter Shop Phase
       this.phase = 'SHOP';
       this.currentScreen = 'SHOP';
       this.shopStock = generateShopInventory(4);
-      // Restores 5 HP upon rest
-      this.healHero('player', 5);
-      this.log(`Entered the Spire Merchant's Bazaar. Current Gold: 🪙 ${this.playerHero.gold}. Restored 5 HP.`);
+      this.healHero('player', 6);
+      this.log(`Entered the Spire Merchant's Bazaar. Current Gold: 🪙 ${this.playerHero.gold}. Restored 6 HP.`);
     }
     this.notifyUpdate();
   }
@@ -478,6 +507,21 @@ export class MagicSpireEngine {
     return true;
   }
 
+  // Buy Permanent Max Mana Expansion in Shop
+  public buyManaCapacity(cost: number = 40): boolean {
+    if (this.playerHero.gold < cost) {
+      this.log(`Not enough Gold! Mana Attunement costs 🪙 ${cost}.`);
+      return false;
+    }
+
+    this.playerHero.gold -= cost;
+    this.playerHero.bonusMaxMana += 1;
+    sound.playBuy();
+    this.log(`Attuned with Arcane Core (+1 Permanent Max Mana for the run) for 🪙 ${cost}!`);
+    this.notifyUpdate();
+    return true;
+  }
+
   public buyMaxHpBoost(boostAmount: number = 5, cost: number = 45): boolean {
     if (this.playerHero.gold < cost) {
       this.log(`Not enough Gold! Max HP boost costs 🪙 ${cost}.`);
@@ -524,19 +568,9 @@ export class MagicSpireEngine {
     instanceCounter += 1;
     sound.playSummon();
 
-    let bonusPower = 0;
-    let bonusToughness = 0;
-
-    if (owner === 'player') {
-      if (this.hasArtifact('WAR_HORN')) bonusPower += 1;
-      if (this.hasEnchantment('GLORIOUS_ANTHEM')) {
-        bonusPower += 1;
-        bonusToughness += 1;
-      }
-    }
-
-    const initialPower = (card.power || 1) + bonusPower;
-    const initialToughness = (card.toughness || 1) + bonusToughness;
+    const isShield = card.keywords?.includes('DEFENDER') || card.keywords?.includes('SHIELD');
+    const initialPower = isShield ? 0 : (card.power || 1);
+    const initialToughness = card.toughness || 1;
 
     const instance: CreatureInstance = {
       instanceId: `creature_${instanceCounter}_${Date.now()}`,
@@ -547,7 +581,7 @@ export class MagicSpireEngine {
       maxToughness: initialToughness,
       currentToughness: initialToughness,
       keywords: card.keywords ? [...card.keywords] : [],
-      canAttack: card.keywords?.includes('HASTE') || false,
+      canAttack: !isShield && (card.keywords?.includes('HASTE') || false),
       isTapped: false,
       owner
     };
@@ -574,9 +608,11 @@ export class MagicSpireEngine {
     if (hero.shield > 0) {
       if (hero.shield >= damageToHp) {
         hero.shield -= damageToHp;
+        this.log(`🛡️ Shield absorbed ${damageToHp} damage! (Remaining Shield: ${hero.shield})`);
         damageToHp = 0;
       } else {
         damageToHp -= hero.shield;
+        this.log(`🛡️ Shield absorbed ${hero.shield} damage and shattered!`);
         hero.shield = 0;
       }
     }
@@ -595,6 +631,16 @@ export class MagicSpireEngine {
   public healHero(target: 'player' | 'enemy', amount: number) {
     const hero = target === 'player' ? this.playerHero : this.enemyHero;
     hero.currentHp = Math.min(hero.maxHp, hero.currentHp + amount);
+  }
+
+  public addShieldToHero(target: 'player' | 'enemy', amount: number) {
+    const hero = target === 'player' ? this.playerHero : this.enemyHero;
+    hero.shield += amount;
+  }
+
+  public addManaToHero(target: 'player' | 'enemy', amount: number) {
+    const hero = target === 'player' ? this.playerHero : this.enemyHero;
+    hero.mana += amount;
   }
 
   public drawCardFromLibrary(owner: 'player' | 'enemy') {
@@ -637,6 +683,8 @@ export class MagicSpireEngine {
       },
       dealDamageToHero: (target, amount) => this.damageHero(target, amount),
       healHero: (target, amount) => this.healHero(target, amount),
+      addShieldToHero: (target, amount) => this.addShieldToHero(target, amount),
+      addManaToHero: (target, amount) => this.addManaToHero(target, amount),
       destroyCreature: (id) => this.killCreature(id),
       summonCreature: (card, owner) => this.spawnCreature(card, owner)
     };

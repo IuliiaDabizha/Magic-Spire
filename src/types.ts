@@ -1,5 +1,5 @@
 export type CardType = 'CREATURE' | 'SPELL' | 'ARTIFACT' | 'ENCHANTMENT' | 'POTION';
-export type Keyword = 'HASTE' | 'TAUNT' | 'FLYING' | 'LIFELINK' | 'DEATHTOUCH';
+export type Keyword = 'HASTE' | 'TAUNT' | 'FLYING' | 'LIFELINK' | 'DEATHTOUCH' | 'DEFENDER' | 'SHIELD';
 export type Rarity = 'COMMON' | 'UNCOMMON' | 'RARE' | 'MYTHIC';
 
 export interface Card {
@@ -9,7 +9,7 @@ export interface Card {
   type: CardType;
   rarity: Rarity;
   price: number; // Shop price in gold
-  subType?: string; // e.g. "Goblin", "Dragon", "Relic", "Aura", "Instant", "Sorcery"
+  subType?: string; // e.g. "Goblin", "Dragon", "Relic", "Aura", "Instant", "Sorcery", "Shield"
   power?: number;   // For creatures
   toughness?: number; // For creatures
   keywords?: Keyword[];
@@ -20,7 +20,7 @@ export interface Card {
   // For Artifacts / Enchantments
   passiveEffectId?: string;
   onTurnStart?: (ctx: GameContext) => void;
-  onHeroDamageReceived?: (amount: number, ctx: GameContext) => number; // Can modify incoming damage
+  onHeroDamageReceived?: (amount: number, ctx: GameContext) => number;
 }
 
 export interface CreatureInstance {
@@ -44,7 +44,8 @@ export interface HeroState {
   maxHp: number;
   mana: number;
   maxMana: number;
-  shield: number;
+  bonusMaxMana: number; // Persistent bonus max mana
+  shield: number;       // Block/Shield absorbing direct damage
   gold: number;
 }
 
@@ -75,6 +76,8 @@ export interface GameContext {
   drawCard: (owner: 'player' | 'enemy', count?: number) => void;
   dealDamageToHero: (target: 'player' | 'enemy', amount: number) => void;
   healHero: (target: 'player' | 'enemy', amount: number) => void;
+  addShieldToHero: (target: 'player' | 'enemy', amount: number) => void;
+  addManaToHero: (target: 'player' | 'enemy', amount: number) => void;
   destroyCreature: (instanceId: string) => void;
   summonCreature: (card: Card, owner: 'player' | 'enemy') => CreatureInstance | null;
 }
