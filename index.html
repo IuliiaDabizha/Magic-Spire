@@ -11,17 +11,17 @@
       <div class="menu-box">
         <div class="menu-emblem">⚡ 🧙‍♂️ 🐉</div>
         <h1 class="game-title">MAGIC SPIRE</h1>
-        <p class="game-subtitle">A Roguelike TCG Battler • Creatures, Spells, Artifacts & Enchantments</p>
+        <p class="game-subtitle">A Roguelike TCG Battler • Creatures, Spells, Shields & Artifacts</p>
 
         <div class="menu-buttons">
-          <button id="menu-btn-start" class="btn-menu-primary">⚔️ Enter the Spire</button>
+          <button id="menu-btn-start" class="btn-menu-primary">⚔️ START GAME</button>
           <button id="menu-btn-codex" class="btn-menu-secondary">📜 Card Codex (Collection)</button>
           <button id="menu-btn-guide" class="btn-menu-secondary">📖 How to Play & Rules</button>
           <button id="menu-btn-sound" class="btn-menu-secondary">🔊 Sound: On</button>
         </div>
 
         <div class="menu-footer">
-          <span>5 Perilous Floors • Gold & Merchant Economy • 40+ Unique Cards</span>
+          <span>5 Perilous Floors • Gold & Merchant Economy • Shields & Mana Channeling</span>
         </div>
       </div>
     </div>
@@ -31,7 +31,7 @@
       <!-- Header Bar -->
       <header class="top-nav">
         <div class="nav-left">
-          <button id="arena-btn-menu" class="btn-small">🏠 Menu</button>
+          <button id="arena-btn-menu" class="btn-small">🏠 Exit to Menu</button>
           <span id="arena-floor-label" class="floor-badge">Floor 1 / 5</span>
           <div class="gold-badge">
             <span class="gold-icon">🪙</span>
@@ -75,15 +75,18 @@
           <span class="battlefield-label">Enemy Battlefield</span>
         </div>
 
-        <!-- Combat Bar / Log Ticker & Action Button -->
+        <!-- Combat Bar / Log Ticker & Action Buttons -->
         <div class="combat-bar">
-          <div class="log-scroll" id="log-text">Prepare for battle! Summon creatures, cast spells, and manage mana.</div>
-          <button id="btn-end-turn" class="btn-end-turn">End Turn</button>
+          <div class="log-scroll" id="log-text">Prepare for battle! Summon creatures, raise shields, and manage mana.</div>
+          <div class="combat-actions-group">
+            <button id="btn-channel-mana" class="btn-channel-mana" title="Channel leyline energy for extra mana! Free once per turn, or 10 gold for +2 mana.">⚡ Channel Mana</button>
+            <button id="btn-end-turn" class="btn-end-turn">End Turn</button>
+          </div>
         </div>
 
         <!-- Player Battlefield -->
         <div class="battlefield-zone" id="player-battlefield">
-          <span class="battlefield-label">Your Battlefield (Click your creature, then target to attack)</span>
+          <span class="battlefield-label">Your Battlefield (Click your attacking creature, then target. Shields cannot attack)</span>
         </div>
 
         <!-- Player Hero Zone -->
@@ -99,6 +102,10 @@
             </div>
           </div>
           <div class="hero-stats-group">
+            <div id="player-shield-badge" class="shield-badge" style="display: none;">
+              <span>🛡️ Block</span>
+              <span id="player-shield-text">0</span>
+            </div>
             <div class="mana-pool">
               <span class="mana-gem"></span>
               <span id="player-mana-text">1 / 1 Mana</span>
@@ -125,7 +132,7 @@
             <span class="merchant-avatar">🧙‍♂️</span>
             <div>
               <h2>Grimvald's Arcane Emporium</h2>
-              <p id="shop-merchant-quote">"Welcome, weary traveler. Gold buys power in the Spire."</p>
+              <p id="shop-merchant-quote">"Welcome, weary traveler. Gold buys power, shields, and mana in the Spire."</p>
             </div>
           </div>
           <div class="shop-header-actions">
@@ -141,7 +148,7 @@
         <!-- Cards For Sale Section -->
         <section class="shop-section">
           <div class="shop-section-title">
-            <h3>📜 Cards For Sale</h3>
+            <h3>📜 Cards For Sale (Different Mana Costs & Rarities)</h3>
             <button id="shop-btn-reroll" class="btn-small">🔄 Restock Goods (15 🪙)</button>
           </div>
           <div id="shop-cards-grid" class="shop-cards-grid">
@@ -152,9 +159,18 @@
         <!-- Merchant Services Section -->
         <section class="shop-section">
           <div class="shop-section-title">
-            <h3>🔮 Merchant Services & Provisions</h3>
+            <h3>🔮 Merchant Services & Enhancements</h3>
           </div>
           <div class="services-grid">
+            <div class="service-card" id="service-mana">
+              <div class="service-icon">💎</div>
+              <div class="service-info">
+                <h4>Arcane Mana Core</h4>
+                <p>Permanently increase starting Max Mana by +1 for the entire run.</p>
+              </div>
+              <button id="service-btn-mana" class="btn-buy-service">Attune (40 🪙)</button>
+            </div>
+
             <div class="service-card" id="service-purge">
               <div class="service-icon">🔥</div>
               <div class="service-info">
@@ -200,8 +216,7 @@
           <button class="modal-tab-btn" data-filter="CREATURE">Creatures</button>
           <button class="modal-tab-btn" data-filter="SPELL">Spells</button>
           <button class="modal-tab-btn" data-filter="ARTIFACT">Artifacts</button>
-          <button class="modal-tab-btn" data-filter="ENCHANTMENT">Enchantments</button>
-          <button class="modal-tab-btn" data-filter="POTION">Potions</button>
+          <button class="modal-tab-btn" data-filter="POTION">Mana & Potions</button>
         </div>
         <p id="modal-subtitle" class="modal-subtitle"></p>
         <div id="modal-body" class="modal-body"></div>

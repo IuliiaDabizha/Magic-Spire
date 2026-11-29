@@ -35,12 +35,15 @@ const enemyHpText = document.getElementById('enemy-hp-text')!;
 const enemyBattlefield = document.getElementById('enemy-battlefield')!;
 
 const logText = document.getElementById('log-text')!;
+const btnChannelMana = document.getElementById('btn-channel-mana') as HTMLButtonElement;
 const btnEndTurn = document.getElementById('btn-end-turn') as HTMLButtonElement;
 
 const playerAvatar = document.getElementById('player-avatar')!;
 const playerName = document.getElementById('player-name')!;
 const playerHpFill = document.getElementById('player-hp-fill')!;
 const playerHpText = document.getElementById('player-hp-text')!;
+const playerShieldBadge = document.getElementById('player-shield-badge')!;
+const playerShieldText = document.getElementById('player-shield-text')!;
 const playerManaText = document.getElementById('player-mana-text')!;
 const playerGoldStatus = document.getElementById('player-gold-status')!;
 const playerBattlefield = document.getElementById('player-battlefield')!;
@@ -54,6 +57,7 @@ const shopBtnProceed = document.getElementById('shop-btn-proceed')!;
 const shopBtnReroll = document.getElementById('shop-btn-reroll') as HTMLButtonElement;
 const shopCardsGrid = document.getElementById('shop-cards-grid')!;
 
+const serviceBtnMana = document.getElementById('service-btn-mana') as HTMLButtonElement;
 const serviceBtnPurge = document.getElementById('service-btn-purge') as HTMLButtonElement;
 const serviceBtnHeal = document.getElementById('service-btn-heal') as HTMLButtonElement;
 const serviceBtnMaxHp = document.getElementById('service-btn-maxhp') as HTMLButtonElement;
@@ -102,7 +106,7 @@ function renderCardElement(
   el.innerHTML = `
     <div class="mtg-card-header">
       <span class="mtg-card-title">${card.name}</span>
-      <span class="mtg-mana-cost">${card.manaCost}</span>
+      <span class="mtg-mana-cost" title="Mana Cost: ${card.manaCost}">${card.manaCost}</span>
     </div>
     <div class="mtg-card-art">${card.artEmoji}</div>
     <div class="mtg-card-typebar">${typeLabel}</div>
@@ -140,19 +144,25 @@ function renderCreatureToken(creature: CreatureInstance, isEnemy: boolean): HTML
   const token = document.createElement('div');
   const isSelectedAttacker = engine.selectedAttacker?.instanceId === creature.instanceId;
   const isTapped = creature.isTapped;
-  const canAttack = !isEnemy && !isTapped && creature.canAttack && engine.phase === 'PLAYER_TURN';
+
+  // Shields / Defenders CANNOT attack, only protect
+  const isShield = creature.keywords.includes('DEFENDER') || creature.keywords.includes('SHIELD') || creature.basePower === 0;
+  const canAttack = !isEnemy && !isShield && !isTapped && creature.canAttack && engine.phase === 'PLAYER_TURN';
 
   const isTargetable = isEnemy && (
     engine.selectedAttacker !== null ||
     (engine.selectedSpellToCast !== null && engine.selectedSpellToCast.spellTarget !== 'ENEMY_HERO')
   );
 
-  token.className = `creature-token ${canAttack ? 'can-attack' : ''} ${isSelectedAttacker ? 'selected-attacker' : ''} ${isTapped ? 'tapped' : ''} ${isTargetable ? 'targetable' : ''}`;
+  token.className = `creature-token ${canAttack ? 'can-attack' : ''} ${isShield ? 'is-shield' : ''} ${isSelectedAttacker ? 'selected-attacker' : ''} ${isTapped ? 'tapped' : ''} ${isTargetable ? 'targetable' : ''}`;
+
+  const shieldTagHtml = isShield ? '<div class="shield-tag-badge">🛡️ SHIELD (Cannot Attack)</div>' : '';
 
   token.innerHTML = `
     <div class="token-header">${creature.name}</div>
     <div class="token-art">${creature.artEmoji}</div>
-    <div class="token-keywords">${creature.keywords.join(' • ') || 'Standard'}</div>
+    <div class="token-keywords">${creature.keywords.filter(k => k !== 'DEFENDER' && k !== 'SHIELD').join(' • ') || 'Protector'}</div>
+    ${shieldTagHtml}
     <div class="token-stats">${creature.power} / ${creature.currentToughness}</div>
   `;
 
@@ -160,6 +170,11 @@ function renderCreatureToken(creature: CreatureInstance, isEnemy: boolean): HTML
     e.stopPropagation();
 
     if (!isEnemy) {
+      if (isShield) {
+        engine.log(`🛡️ ${creature.name} is a Shield guard! Shields cannot attack; they absorb blows to protect your Hero.`);
+        return;
+      }
+
       if (engine.selectedSpellToCast && engine.selectedSpellToCast.spellTarget === 'FRIENDLY_CREATURE') {
         const spellIdx = engine.playerHand.indexOf(engine.selectedSpellToCast);
         if (spellIdx !== -1) {
@@ -229,7 +244,7 @@ function renderArena() {
   enemyHpText.innerText = `${engine.enemyHero.currentHp} / ${engine.enemyHero.maxHp} HP`;
 
   // Highlight enemy hero as target
-  const hasTaunt = engine.enemyBoard.some(c => c.keywords.includes('TAUNT'));
+  const hasTaunt = engine.enemyBoard.some(c => c.keywords.includes('TAUNT') || c.keywords.includes('DEFENDER'));
   const attackerCanHitHero = engine.selectedAttacker && (!hasTaunt || engine.selectedAttacker.keywords.includes('FLYING'));
   const spellCanHitHero = engine.selectedSpellToCast && (engine.selectedSpellToCast.spellTarget === 'ANY' || engine.selectedSpellToCast.spellTarget === 'ENEMY_HERO');
 
@@ -244,9 +259,21 @@ function renderArena() {
   playerAvatar.innerText = engine.playerHero.avatarEmoji;
   const playerPct = Math.max(0, (engine.playerHero.currentHp / engine.playerHero.maxHp) * 100);
   playerHpFill.style.width = `${playerPct}%`;
-  const shieldLabel = engine.playerHero.shield > 0 ? ` (+${engine.playerHero.shield} 🛡️)` : '';
-  playerHpText.innerText = `${engine.playerHero.currentHp} / ${engine.playerHero.maxHp} HP${shieldLabel}`;
+  playerHpText.innerText = `${engine.playerHero.currentHp} / ${engine.playerHero.maxHp} HP`;
+
+  // Shield Badge
+  if (engine.playerHero.shield > 0) {
+    playerShieldBadge.style.display = 'flex';
+    playerShieldText.innerText = `${engine.playerHero.shield} Block`;
+  } else {
+    playerShieldBadge.style.display = 'none';
+  }
+
   playerManaText.innerText = `${engine.playerHero.mana} / ${engine.playerHero.maxMana} Mana`;
+
+  // Channel Mana Button
+  btnChannelMana.innerText = engine.channeledThisTurn ? '⚡ Channel Mana (10 🪙)' : '⚡ Channel Mana (Free)';
+  btnChannelMana.disabled = engine.phase !== 'PLAYER_TURN' || (engine.channeledThisTurn && engine.playerHero.gold < 10);
 
   // Enemy Battlefield
   enemyBattlefield.querySelectorAll('.creature-token').forEach(el => el.remove());
@@ -292,6 +319,7 @@ function renderShop() {
   shopDeckCount.innerText = `${engine.masterDeck.length}`;
 
   // Update Merchant Services
+  serviceBtnMana.disabled = engine.playerHero.gold < 40;
   serviceBtnPurge.disabled = engine.playerHero.gold < 40 || engine.masterDeck.length <= 5;
   serviceBtnHeal.disabled = engine.playerHero.gold < 25 || engine.playerHero.currentHp >= engine.playerHero.maxHp;
   serviceBtnMaxHp.disabled = engine.playerHero.gold < 45;
@@ -343,7 +371,7 @@ modalCloseBtn.addEventListener('click', closeModal);
 function showCardCodexModal() {
   modalOverlay.style.display = 'flex';
   modalTitle.innerText = '📜 Card Codex (Encyclopedia)';
-  modalSubtitle.innerText = 'Browse all available cards across all categories and rarities:';
+  modalSubtitle.innerText = 'Browse cards by type, rarity, and mana cost:';
   modalTabs.style.display = 'flex';
   modalBtnAction.innerText = 'Close';
   modalBtnAction.onclick = closeModal;
@@ -359,7 +387,6 @@ function showCardCodexModal() {
     });
   }
 
-  // Tab listeners
   const tabs = modalTabs.querySelectorAll('.modal-tab-btn');
   tabs.forEach(tab => {
     tab.addEventListener('click', () => {
@@ -370,7 +397,6 @@ function showCardCodexModal() {
     });
   });
 
-  // Activate first tab
   tabs.forEach(t => t.classList.remove('active'));
   tabs[0].classList.add('active');
   renderCategory('ALL');
@@ -415,32 +441,24 @@ function showHowToPlayModal() {
       container.innerHTML = `
         <div class="guide-content">
           <div class="guide-section">
-            <h3>🧙‍♂️ 1. Mana Curve & Flow</h3>
-            <p>You begin each combat with 1 Mana crystal. Every turn, your max Mana increases by +1 (up to 10) and completely replenishes. Cast cards strategically along your mana curve!</p>
+            <h3>🧙‍♂️ 1. Mana Curve & Getting More Mana</h3>
+            <p>• Each card costs a distinct amount of Mana (0 to 8 Mana).<br/>
+            • <strong>⚡ Channel Mana Button:</strong> Click the Channel Mana button in combat to gain +1 Mana for FREE once per turn, or spend 10 Gold for +2 Mana!<br/>
+            • <strong>Mana Crystals & Aether Surges:</strong> Play 0-mana ramp cards from your hand for instant mana boosts.<br/>
+            • <strong>Arcane Core (Merchant):</strong> In the shop, attune with Arcane Cores to permanently increase your starting Max Mana!</p>
           </div>
           <div class="guide-section">
-            <h3>⚔️ 2. Creatures & Battlefield Combat</h3>
-            <p>Creatures possess <strong>Power</strong> (damage dealt) and <strong>Toughness</strong> (health). When summoned, they experience <em>Summoning Sickness</em> unless they possess <strong>Haste</strong>. Attacking taps the creature until your next turn. Combat trades damage simultaneously!</p>
+            <h3>🛡️ 2. Shields Cannot Attack (Protection Only)</h3>
+            <p>• <strong>Shield Guards & Walls:</strong> Creatures like <em>Iron Shieldbearer</em>, <em>Stone Bulwark</em>, and <em>Ancient Treant Wall</em> <strong>CANNOT attack</strong>! Their sole sacred duty is to absorb incoming enemy attacks and protect your Hero.<br/>
+            • <strong>Shield Spells:</strong> Cast <em>Iron Shield</em> or <em>Tower Aegis</em> to raise Block directly on your Hero.</p>
           </div>
           <div class="guide-section">
-            <h3>✨ 3. MTG Keywords</h3>
-            <p>• <strong>Haste:</strong> Can attack the turn it enters the battlefield.<br/>
-            • <strong>Taunt:</strong> Must be destroyed before enemy forces can attack your hero.<br/>
-            • <strong>Flying:</strong> Soars over grounded blockers to strike the enemy directly.<br/>
-            • <strong>Lifelink:</strong> All damage dealt restores that much HP to your Hero.<br/>
-            • <strong>Deathtouch:</strong> Any amount of combat damage immediately kills the defender.</p>
+            <h3>⚔️ 3. Creatures & Battlefield Combat</h3>
+            <p>Attackers tap upon striking and must wait out summoning sickness unless they possess <strong>Haste</strong>. Flying attackers soar over grounded shields directly into enemy lines!</p>
           </div>
           <div class="guide-section">
-            <h3>🔮 4. Card Types</h3>
-            <p>• <strong>Creatures:</strong> Permanent combatants on the battlefield.<br/>
-            • <strong>Spells:</strong> Immediate direct damage, removal, heals, or card draw.<br/>
-            • <strong>Artifacts:</strong> Persistent relics that grant continuous bonuses (e.g., War Horn, Ring of Regen).<br/>
-            • <strong>Enchantments:</strong> World auras altering the rules of engagement.<br/>
-            • <strong>Potions/Tactics:</strong> Quick 0-mana utility boosts in battle.</p>
-          </div>
-          <div class="guide-section">
-            <h3>🪙 5. Gold & The Merchant Bazaar</h3>
-            <p>Conquering each floor earns Gold Coins. Visit the Spire Merchant to buy new cards of various rarities, purge unwanted starter cards to thin your deck, or buy restoration potions!</p>
+            <h3>🪙 4. Gold & The Merchant Bazaar</h3>
+            <p>Conquer bosses to earn Gold Coins. Visit the Spire Merchant to buy new cards of various mana costs, purge weak starter cards, or expand your mana capacity!</p>
           </div>
         </div>
       `;
@@ -522,6 +540,10 @@ arenaBtnSound.addEventListener('click', () => {
   menuBtnSound.innerText = on ? '🔊 Sound: On' : '🔇 Sound: Off';
 });
 
+btnChannelMana.addEventListener('click', () => {
+  engine.channelMana();
+});
+
 btnEndTurn.addEventListener('click', () => {
   engine.endTurn();
 });
@@ -547,6 +569,10 @@ shopBtnDeck.addEventListener('click', () => {
 
 shopBtnReroll.addEventListener('click', () => {
   engine.rerollShop(15);
+});
+
+serviceBtnMana.addEventListener('click', () => {
+  engine.buyManaCapacity(40);
 });
 
 serviceBtnPurge.addEventListener('click', () => {

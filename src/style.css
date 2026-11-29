@@ -512,6 +512,71 @@ body {
   flex: 1;
 }
 
+.combat-actions-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.btn-channel-mana {
+  background: linear-gradient(135deg, #0077b6, #0096c7);
+  color: #fff;
+  font-family: inherit;
+  font-weight: bold;
+  font-size: 0.85rem;
+  padding: 8px 14px;
+  border: 1px solid #48cae4;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 0 10px rgba(0, 180, 216, 0.4);
+}
+
+.btn-channel-mana:hover {
+  background: linear-gradient(135deg, #0096c7, #48cae4);
+  transform: translateY(-1px);
+  box-shadow: 0 0 15px rgba(72, 202, 228, 0.7);
+}
+
+.btn-channel-mana:disabled {
+  background: #253347;
+  border-color: #3e4f68;
+  color: #64748b;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.shield-badge {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: #102a43;
+  border: 1px solid #62b0e8;
+  color: #90cdf4;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 0.82rem;
+  font-weight: bold;
+  box-shadow: 0 0 10px rgba(98, 176, 232, 0.4);
+}
+
+.creature-token.is-shield {
+  border-color: #62b0e8 !important;
+  background: linear-gradient(145deg, #121c2e, #0c121e) !important;
+  box-shadow: 0 0 8px rgba(98, 176, 232, 0.3) !important;
+}
+
+.shield-tag-badge {
+  background: #091322;
+  border: 1px solid #62b0e8;
+  color: #90cdf4;
+  font-size: 0.58rem;
+  border-radius: 4px;
+  padding: 1px 4px;
+  text-align: center;
+  margin-top: 2px;
+}
+
 .btn-end-turn {
   background: linear-gradient(135deg, #e5a93b, #d48b28);
   color: #1a1505;
