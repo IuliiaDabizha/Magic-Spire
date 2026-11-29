@@ -579,6 +579,7 @@ export function instantiateCard(key: string): Card {
   }
   return {
     ...template,
+    key,
     id: generateCardId(key)
   };
 }
