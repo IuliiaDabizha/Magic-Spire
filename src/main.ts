@@ -2,6 +2,7 @@ import './style.css';
 import { MagicSpireEngine } from './game';
 import { Card, CreatureInstance } from './types';
 import { getAllCardsList } from './cards';
+import { getCardArtSvg } from './cardArt';
 import { sound } from './sound';
 
 const engine = new MagicSpireEngine();
@@ -16,6 +17,7 @@ const menuBtnStart = document.getElementById('menu-btn-start')!;
 const menuBtnCodex = document.getElementById('menu-btn-codex')!;
 const menuBtnGuide = document.getElementById('menu-btn-guide')!;
 const menuBtnSound = document.getElementById('menu-btn-sound')!;
+const menuSoundText = document.getElementById('menu-sound-text')!;
 
 // Arena Elements
 const arenaBtnMenu = document.getElementById('arena-btn-menu')!;
@@ -71,7 +73,7 @@ const modalTabs = document.getElementById('modal-tabs')!;
 const modalBody = document.getElementById('modal-body')!;
 const modalBtnAction = document.getElementById('modal-btn-action') as HTMLButtonElement;
 
-// --- Card Renderer ---
+// --- Vintage Illustrated Card Renderer ---
 function renderCardElement(
   card: Card,
   options: {
@@ -93,24 +95,63 @@ function renderCardElement(
   const castClass = options.canCast === false ? 'cant-cast' : '';
   const purgeClass = options.isPurgeMode ? 'card-purge-prompt' : '';
 
-  el.className = `mtg-card ${typeClass} ${rarityClass} ${castClass} ${purgeClass}`;
+  el.className = `vintage-card ${typeClass} ${rarityClass} ${castClass} ${purgeClass}`;
+
+  const isShield = card.keywords?.includes('DEFENDER') || card.keywords?.includes('SHIELD') || (card.type === 'CREATURE' && card.power === 0);
 
   const typeLabel = card.type === 'CREATURE'
-    ? `Creature — ${card.subType || 'Minion'}`
-    : `${card.type} — ${card.subType || 'Magic'}`;
+    ? (isShield ? `🛡️ Shield Guard • ${card.subType || 'Wall'}` : `⚔️ Creature • ${card.subType || 'Minion'}`)
+    : (card.type === 'SPELL' ? `✨ Spell • ${card.subType || 'Magic'}`
+    : (card.type === 'ARTIFACT' ? `🏺 Artifact • ${card.subType || 'Relic'}`
+    : `🔮 ${card.type} • ${card.subType || 'Magic'}`));
 
   const ptHtml = card.type === 'CREATURE'
-    ? `<div class="mtg-power-toughness">${card.power} / ${card.toughness}</div>`
+    ? (isShield
+      ? `<div class="vintage-pt-plaque is-shield-plaque" title="Shield Protection (Cannot attack)">🛡️ ${card.toughness}</div>`
+      : `<div class="vintage-pt-plaque" title="Power / Toughness">⚔️ ${card.power} / 🛡️ ${card.toughness}</div>`)
+    : '';
+
+  const artSvgHtml = getCardArtSvg(card.key || '', card.name);
+
+  const keywordsPills = card.keywords && card.keywords.length > 0
+    ? `<div class="vintage-keywords-row">
+        ${card.keywords.map(k => {
+          const isDef = k === 'DEFENDER' || k === 'SHIELD';
+          return `<span class="vintage-keyword-tag ${isDef ? 'shield-tag' : ''}">${isDef ? '🛡️ SHIELD (CANNOT ATTACK)' : k}</span>`;
+        }).join('')}
+       </div>`
     : '';
 
   el.innerHTML = `
-    <div class="mtg-card-header">
-      <span class="mtg-card-title">${card.name}</span>
-      <span class="mtg-mana-cost" title="Mana Cost: ${card.manaCost}">${card.manaCost}</span>
+    <!-- Gilded Corner Brackets -->
+    <div class="card-filigree tl">⚜</div>
+    <div class="card-filigree tr">⚜</div>
+
+    <!-- Title Banner & Mana Seal -->
+    <div class="vintage-card-header">
+      <span class="vintage-card-title">${card.name}</span>
+      <div class="vintage-mana-seal" title="Mana Cost: ${card.manaCost}">
+        <span class="mana-value">${card.manaCost}</span>
+      </div>
     </div>
-    <div class="mtg-card-art">${card.artEmoji}</div>
-    <div class="mtg-card-typebar">${typeLabel}</div>
-    <div class="mtg-card-text">${card.description}</div>
+
+    <!-- Illustrated Artwork Window -->
+    <div class="vintage-art-window">
+      ${artSvgHtml}
+    </div>
+
+    <!-- Type Ribbon Scroll -->
+    <div class="vintage-type-ribbon">
+      <span class="ribbon-text">${typeLabel}</span>
+    </div>
+
+    <!-- Parchment Rules & Description Box -->
+    <div class="vintage-card-textbox">
+      ${keywordsPills}
+      <div class="vintage-card-description">${card.description}</div>
+    </div>
+
+    <!-- Power / Toughness Crest -->
     ${ptHtml}
   `;
 
@@ -125,10 +166,10 @@ function renderCardElement(
 
   if (options.showPrice && options.onPriceAction) {
     const buyBtn = document.createElement('button');
-    buyBtn.className = 'btn-buy-card';
+    buyBtn.className = 'btn-vintage-buy';
     const canAfford = engine.playerHero.gold >= (options.price || 0);
     buyBtn.disabled = !canAfford;
-    buyBtn.innerHTML = `${options.priceActionLabel || 'Buy'} 🪙 ${options.price}`;
+    buyBtn.innerHTML = `<span>${options.priceActionLabel || 'Acquire'}</span> 🪙 ${options.price}`;
     buyBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       options.onPriceAction!();
@@ -154,14 +195,15 @@ function renderCreatureToken(creature: CreatureInstance, isEnemy: boolean): HTML
     (engine.selectedSpellToCast !== null && engine.selectedSpellToCast.spellTarget !== 'ENEMY_HERO')
   );
 
-  token.className = `creature-token ${canAttack ? 'can-attack' : ''} ${isShield ? 'is-shield' : ''} ${isSelectedAttacker ? 'selected-attacker' : ''} ${isTapped ? 'tapped' : ''} ${isTargetable ? 'targetable' : ''}`;
+  token.className = `creature-token vintage-token ${canAttack ? 'can-attack' : ''} ${isShield ? 'is-shield' : ''} ${isSelectedAttacker ? 'selected-attacker' : ''} ${isTapped ? 'tapped' : ''} ${isTargetable ? 'targetable' : ''}`;
 
   const shieldTagHtml = isShield ? '<div class="shield-tag-badge">🛡️ SHIELD (Cannot Attack)</div>' : '';
+  const artSvgHtml = getCardArtSvg(creature.key || '', creature.name);
 
   token.innerHTML = `
     <div class="token-header">${creature.name}</div>
-    <div class="token-art">${creature.artEmoji}</div>
-    <div class="token-keywords">${creature.keywords.filter(k => k !== 'DEFENDER' && k !== 'SHIELD').join(' • ') || 'Protector'}</div>
+    <div class="token-art-window">${artSvgHtml}</div>
+    <div class="token-keywords">${creature.keywords.filter(k => k !== 'DEFENDER' && k !== 'SHIELD').join(' • ') || 'Defender'}</div>
     ${shieldTagHtml}
     <div class="token-stats">${creature.power} / ${creature.currentToughness}</div>
   `;
@@ -202,7 +244,6 @@ function renderCreatureToken(creature: CreatureInstance, isEnemy: boolean): HTML
 
 // --- Screen Switching & UI Refresh ---
 function updateUI() {
-  // Screen visibility
   screenMainMenu.style.display = engine.currentScreen === 'MAIN_MENU' ? 'flex' : 'none';
   screenArena.style.display = engine.currentScreen === 'ARENA' ? 'flex' : 'none';
   screenShop.style.display = engine.currentScreen === 'SHOP' ? 'flex' : 'none';
@@ -215,7 +256,7 @@ function updateUI() {
 }
 
 function renderArena() {
-  arenaFloorLabel.innerText = `Floor ${engine.currentFloorIndex + 1} / 5`;
+  arenaFloorLabel.innerText = `Sanctum ${['I', 'II', 'III', 'IV', 'V'][engine.currentFloorIndex] || engine.currentFloorIndex + 1} / V`;
   arenaGoldText.innerText = `${engine.playerHero.gold} Gold`;
   playerGoldStatus.innerText = `${engine.playerHero.gold}`;
   arenaDeckCount.innerText = `${engine.masterDeck.length}`;
@@ -328,13 +369,13 @@ function renderShop() {
   // Render Cards For Sale
   shopCardsGrid.innerHTML = '';
   if (engine.shopStock.length === 0) {
-    shopCardsGrid.innerHTML = '<p style="color: #64748b; font-style: italic;">All wares sold out! Reroll or proceed.</p>';
+    shopCardsGrid.innerHTML = '<p style="color: #94a3b8; font-style: italic; font-family: serif;">All arcane wares have been purchased! Restock or ascend.</p>';
   } else {
     engine.shopStock.forEach(card => {
       const cardEl = renderCardElement(card, {
         showPrice: true,
         price: card.price,
-        priceActionLabel: 'Buy',
+        priceActionLabel: 'Acquire',
         onPriceAction: () => {
           engine.buyCardFromShop(card.id);
         }
@@ -354,7 +395,7 @@ function openModal(title: string, subtitle: string, renderContent: (container: H
   renderContent(modalBody);
 
   modalBtnAction.style.display = 'inline-block';
-  modalBtnAction.innerText = 'Close';
+  modalBtnAction.innerText = 'Close Grimoire';
   modalBtnAction.onclick = () => {
     if (onOk) onOk();
     closeModal();
@@ -370,10 +411,10 @@ modalCloseBtn.addEventListener('click', closeModal);
 // --- Card Codex Modal ---
 function showCardCodexModal() {
   modalOverlay.style.display = 'flex';
-  modalTitle.innerText = '📜 Card Codex (Encyclopedia)';
-  modalSubtitle.innerText = 'Browse cards by type, rarity, and mana cost:';
+  modalTitle.innerText = '📜 Archive of Arcane Cards & Arts';
+  modalSubtitle.innerText = 'Examine all illustrated cards, their mana costs, and keywords:';
   modalTabs.style.display = 'flex';
-  modalBtnAction.innerText = 'Close';
+  modalBtnAction.innerText = 'Close Archive';
   modalBtnAction.onclick = closeModal;
 
   const allCards = getAllCardsList();
@@ -405,11 +446,11 @@ function showCardCodexModal() {
 // --- Deck Viewer & Purge Modal ---
 function showDeckModal(isPurgeMode: boolean = false) {
   const subtitle = isPurgeMode
-    ? 'Select 1 card to burn and remove permanently from your deck for 🪙 40:'
-    : `Total Cards: ${engine.masterDeck.length} | Current Hero HP: ${engine.playerHero.currentHp}/${engine.playerHero.maxHp}`;
+    ? 'Select 1 card to permanently burn from your grimoire for 🪙 40:'
+    : `Total Inscriptions: ${engine.masterDeck.length} Cards | Hero HP: ${engine.playerHero.currentHp}/${engine.playerHero.maxHp}`;
 
   openModal(
-    isPurgeMode ? '🔥 Purge a Card from Deck' : '🎴 Current Spellbook Deck',
+    isPurgeMode ? '🔥 Purge Card from Grimoire' : '🎴 Current Grimoire Deck',
     subtitle,
     (container) => {
       engine.masterDeck.forEach((card, index) => {
@@ -417,7 +458,7 @@ function showDeckModal(isPurgeMode: boolean = false) {
           isPurgeMode,
           onClick: () => {
             if (isPurgeMode) {
-              if (confirm(`Purge [${card.name}] for 🪙 40?`)) {
+              if (confirm(`Burn [${card.name}] for 🪙 40?`)) {
                 const success = engine.purgeCardFromDeck(index, 40);
                 if (success) {
                   closeModal();
@@ -435,30 +476,30 @@ function showDeckModal(isPurgeMode: boolean = false) {
 // --- How To Play Modal ---
 function showHowToPlayModal() {
   openModal(
-    '📖 How to Play Magic Spire',
-    'Core mechanics and strategic guide to conquering the Spire:',
+    '📖 Grimoire of Laws & Combat',
+    'Ancient tenets and strategic guidance for ascending the Spire:',
     (container) => {
       container.innerHTML = `
-        <div class="guide-content">
+        <div class="guide-content vintage-guide-content">
           <div class="guide-section">
-            <h3>🧙‍♂️ 1. Mana Curve & Getting More Mana</h3>
-            <p>• Each card costs a distinct amount of Mana (0 to 8 Mana).<br/>
-            • <strong>⚡ Channel Mana Button:</strong> Click the Channel Mana button in combat to gain +1 Mana for FREE once per turn, or spend 10 Gold for +2 Mana!<br/>
-            • <strong>Mana Crystals & Aether Surges:</strong> Play 0-mana ramp cards from your hand for instant mana boosts.<br/>
-            • <strong>Arcane Core (Merchant):</strong> In the shop, attune with Arcane Cores to permanently increase your starting Max Mana!</p>
+            <h3>🧙‍♂️ I. The Mana Curve & Leyline Channeling</h3>
+            <p>• Every card commands a distinct Mana cost (0 to 8 Mana).<br/>
+            • <strong>⚡ Channel Mana:</strong> Draw ambient energy for <strong>+1 Mana FREE</strong> once each turn, or channel 10 Gold for +2 Mana!<br/>
+            • <strong>Mana Crystals & Aether Surges:</strong> Play instant 0-cost mana cards for tactical burst.<br/>
+            • <strong>Arcane Core:</strong> Purchase Arcane Mana Cores at the Merchant to expand your starting Max Mana permanently.</p>
           </div>
           <div class="guide-section">
-            <h3>🛡️ 2. Shields Cannot Attack (Protection Only)</h3>
-            <p>• <strong>Shield Guards & Walls:</strong> Creatures like <em>Iron Shieldbearer</em>, <em>Stone Bulwark</em>, and <em>Ancient Treant Wall</em> <strong>CANNOT attack</strong>! Their sole sacred duty is to absorb incoming enemy attacks and protect your Hero.<br/>
-            • <strong>Shield Spells:</strong> Cast <em>Iron Shield</em> or <em>Tower Aegis</em> to raise Block directly on your Hero.</p>
+            <h3>🛡️ II. Shields & Walls (Protection Only)</h3>
+            <p>• <strong>Shield Guards & Walls:</strong> <em>Iron Shieldbearer</em>, <em>Stone Bulwark</em>, and <em>Ancient Treant Wall</em> <strong>CANNOT attack</strong>! Their sacred role is to guard your Hero. Adversaries must break your shields before harming your life force.<br/>
+            • <strong>Shield Spells:</strong> Cast <em>Iron Shield</em> or <em>Tower Aegis</em> to summon instant Block barriers directly on your Hero.</p>
           </div>
           <div class="guide-section">
-            <h3>⚔️ 3. Creatures & Battlefield Combat</h3>
-            <p>Attackers tap upon striking and must wait out summoning sickness unless they possess <strong>Haste</strong>. Flying attackers soar over grounded shields directly into enemy lines!</p>
+            <h3>⚔️ III. Warriors & Battlefield Clash</h3>
+            <p>Summoned creatures suffer summoning sickness unless endowed with <strong>Haste</strong>. Attacking tilts the creature until next turn. <strong>Flying</strong> creatures soar over grounded shields!</p>
           </div>
           <div class="guide-section">
-            <h3>🪙 4. Gold & The Merchant Bazaar</h3>
-            <p>Conquer bosses to earn Gold Coins. Visit the Spire Merchant to buy new cards of various mana costs, purge weak starter cards, or expand your mana capacity!</p>
+            <h3>🪙 IV. The Merchant Bazaar & Card Arts</h3>
+            <p>Triumph over floor guardians to earn Gold. Spend gold in Grimvald's Emporium to acquire new illustrated cards, purge weak spells, or bolster your vitality.</p>
           </div>
         </div>
       `;
@@ -469,13 +510,13 @@ function showHowToPlayModal() {
 // --- Victory / Defeat Modals ---
 function showVictoryModal() {
   openModal(
-    '🏆 Ascended Sovereign of the Spire!',
-    'You crushed the Dragon Overlord Nicol and mastered the Arcane Spire!',
+    '🏆 Sovereign of the Spire!',
+    'You crushed the Dragon Overlord Nicol and inscribed your name in eternity!',
     (container) => {
       container.innerHTML = `
         <div style="text-align: center; padding: 20px;">
-          <p style="font-size: 1.1rem; color: #ffd700; margin-bottom: 12px;">Glorious Victory!</p>
-          <p style="color: #caf0f8;">Master Deck: ${engine.masterDeck.length} Cards | Final Gold: 🪙 ${engine.playerHero.gold}</p>
+          <p style="font-size: 1.2rem; color: #d4af37; margin-bottom: 12px; font-family: 'Cinzel', serif;">Glorious Ascension!</p>
+          <p style="color: #faedcd;">Master Grimoire: ${engine.masterDeck.length} Cards | Final Coffers: 🪙 ${engine.playerHero.gold}</p>
         </div>
       `;
     },
@@ -487,12 +528,12 @@ function showVictoryModal() {
 
 function showDefeatModal() {
   openModal(
-    '💀 Defeated in the Spire',
-    `Your life force was snuffed out on Floor ${engine.currentFloorIndex + 1}.`,
+    '💀 Defeat in the Spire',
+    `Your spark was extinguished on Sanctum ${engine.currentFloorIndex + 1}.`,
     (container) => {
       container.innerHTML = `
         <div style="text-align: center; padding: 20px;">
-          <p style="color: #ff99a8;">The guardians of the Spire proved too fierce. Refine your deck strategy and ascend once more!</p>
+          <p style="color: #fca5a5; font-family: 'Cinzel', serif;">The ancient trials proved overwhelming. Reconstitute your spellbook and ascend anew!</p>
         </div>
       `;
     },
@@ -519,7 +560,7 @@ menuBtnGuide.addEventListener('click', () => {
 
 menuBtnSound.addEventListener('click', () => {
   const on = sound.toggle();
-  menuBtnSound.innerText = on ? '🔊 Sound: On' : '🔇 Sound: Off';
+  menuSoundText.innerText = on ? 'LEYLINE AUDIO: ON' : 'LEYLINE AUDIO: MUTED';
   arenaBtnSound.innerText = on ? '🔊 Audio' : '🔇 Mute';
 });
 
@@ -537,7 +578,7 @@ arenaBtnDeck.addEventListener('click', () => {
 arenaBtnSound.addEventListener('click', () => {
   const on = sound.toggle();
   arenaBtnSound.innerText = on ? '🔊 Audio' : '🔇 Mute';
-  menuBtnSound.innerText = on ? '🔊 Sound: On' : '🔇 Sound: Off';
+  menuSoundText.innerText = on ? 'LEYLINE AUDIO: ON' : 'LEYLINE AUDIO: MUTED';
 });
 
 btnChannelMana.addEventListener('click', () => {

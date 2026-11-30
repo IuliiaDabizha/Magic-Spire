@@ -4,6 +4,7 @@ export type Rarity = 'COMMON' | 'UNCOMMON' | 'RARE' | 'MYTHIC';
 
 export interface Card {
   id: string;
+  key?: string; // Database key for art lookup
   name: string;
   manaCost: number;
   type: CardType;
@@ -25,6 +26,7 @@ export interface Card {
 
 export interface CreatureInstance {
   instanceId: string;
+  key?: string;
   name: string;
   artEmoji: string;
   basePower: number;

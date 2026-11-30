@@ -3,8 +3,17 @@ import { sound } from './sound';
 
 // Helper to make quick enemy-exclusive cards
 function makeEnemyCard(name: string, cost: number, power: number, toughness: number, keywords: ('HASTE' | 'TAUNT' | 'FLYING' | 'DEATHTOUCH')[], artEmoji: string): Card {
+  const lower = name.toLowerCase();
+  const key = lower.includes('goblin') ? 'goblin_scout'
+    : lower.includes('treant') ? 'treant_ancient'
+    : lower.includes('wolf') ? 'colossal_dreadmaw'
+    : lower.includes('ghoul') ? 'deadly_recluse'
+    : lower.includes('golem') || lower.includes('colossus') ? 'doomsday_colossus'
+    : lower.includes('hellkite') || lower.includes('dragon') ? 'shivan_hellkite'
+    : 'goblin_scout';
   return {
     id: `enemy_creature_${name.toLowerCase().replace(/\s+/g, '_')}_${Math.random()}`,
+    key,
     name,
     manaCost: cost,
     type: 'CREATURE',

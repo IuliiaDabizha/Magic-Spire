@@ -574,6 +574,7 @@ export class MagicSpireEngine {
 
     const instance: CreatureInstance = {
       instanceId: `creature_${instanceCounter}_${Date.now()}`,
+      key: card.key,
       name: card.name,
       artEmoji: card.artEmoji,
       basePower: initialPower,
