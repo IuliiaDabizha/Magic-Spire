@@ -38,13 +38,25 @@ Open **`http://localhost:5173`** in your browser.
 
 ## Key Features
 
-### 1. Main Menu & Navigation
-* **Enter the Spire**: Begin your run from Floor 1 with 50 starting Gold Coins and a 12-card starter spellbook.
-* **Card Codex (Encyclopedia)**: Browse all 40+ cards in the game across all rarities and types with interactive filter tabs.
-* **How to Play & Rules Guide**: In-game rulebook explaining the mana curve, keywords, combat trades, card types, and merchant economy.
-* **Deck Viewer**: Inspect your active deck list at any time during battle or shopping.
+### 1. Hero Classes & Archetypes
+* **Aether Arcanist** (*Eldrin*): Starts with Mana Crystals, Aether Surge, and burn magic. Passive: *Arcane Resonance* (Every spell cast grants +1 Shield; every 3rd spell in a turn unleashes 3 bonus combo damage).
+* **Solar Templar** (*Lady Valora*): Starts with Iron Shields, Holy Barriers, and holy crusaders. Passive: *Divine Aegis* (Begins battle with 8 Shield; healing grants +2 bonus Shield).
+* **Chaos Berserker** (*Kragmar*): Starts with fast Goblin swarms, deathtouch, and dragons. Passive: *Bloodfrenzy* (Minions gain +1 Power on summoning; slaying enemies heals 2 HP).
 
-### 2. Rich Variety of Card Types (40+ Cards)
+### 2. Branching Spire Map & Encounter Nodes
+* **Procedural Sanctum Map**: Choose your route across branching paths in each of the 5 Sanctums.
+  * ⚔️ **Vanguard Skirmish**: Tactical minion fights with card spoils drafts.
+  * 💀 **Elite Champion**: Perilous minibosses (Gorgon, Ironclad Centurion, Nether Drake) with high gold bounties.
+  * 🔮 **Mystic Shrine Events**: Narrative risk/reward encounters (*The Cursed Obelisk*, *Grimzod the Gambler*, *The Fae Spring*, *The Blood Altar*, *The Mirror of Duality*).
+  * ⛺ **Campfire Haven**: Rest to heal 35% Max HP OR visit the forge to upgrade any card into an Ensorcelled `+` version!
+  * 🛒 **Grimvald's Bazaar**: Card markets, deck purges, permanent mana attunement, and potions.
+  * 👑 **Sanctum Boss**: Climactic floor guardians (*Krenko*, *Nissa*, *Liliana*, *Karn*, *Nicol Dragon*).
+
+### 3. Card Forging & Ensorcelled (+) Upgrades
+* Every card in the Grimoire can be permanently forged at Campfires into its **Ensorcelled (+)** version, featuring reduced mana costs, enhanced damage, fortified shield barriers, and gilded gold animations.
+* Post-combat card drafts allow players to draft 1 of 3 cards or claim bonus gold coins.
+
+### 4. Rich Variety of Card Types (40+ Cards)
 * **Creatures**: Minions summoned to your battlefield with **Power / Toughness**, summoning sickness, and tapping.
   * Tribes: Goblins, Elves, Knights, Spiders, Angels, Dragons, Dinosaurs, Golems, and Elementals.
 * **Spells**: Single-cast tactical magic for direct damage, heals, board wipes, and card draw (e.g., *Lightning Bolt*, *Fireball*, *Wrath of the Spire*, *Blizzard*, *Ancestral Recall*).
@@ -75,17 +87,27 @@ Open **`http://localhost:5173`** in your browser.
   * **Titan's Elixir**: Permanently boost Max HP by +5 and heal for 45 Coins.
   * **Restock Goods**: Pay 15 Coins to refresh the merchant's card inventory.
 
-### 4. Core Combat & MTG Mechanics
-* **Mana Curve**: Starts at 1 Mana on Turn 1 and increases by +1 each turn up to 10 Mana, replenishing each turn.
+### 4. Core Combat & Tactical Mechanics
+* **Hidden Enemy Actions**: Opponent actions are revealed when they happen during the enemy turn.
+* **Multi-Phase Enraged Bosses (< 50% HP)**:
+  * When any Floor Sovereign drops below 50% HP, they trigger a dramatic **🔥 ENRAGED** state.
+  * In Enraged mode, bosses unleash devastating abilities (e.g. Krenko's *Enraged Horde Rush*, Nissa's *Cataclysmic Roots*, Liliana's *Soul Siphon*, Karn's *Core Meltdown*, and Nicol's *Apocalyptic Inferno*).
+* **Singleton Starter Decks (Highlander Rule - 0 Repeats)**:
+  * All starting decks are composed of 10 strictly unique cards tailored to the hero archetype with no duplicate copies.
+* **Physical TCG Aesthetic & Holographic Foil Finish**:
+  * Holographic light-sweep foiling across cards on hover and for Ensorcelled `(+)` versions.
+  * Handcrafted SVG illustrations for every card combined with 1-to-1 mapped card artwork.
+* **Mana Curve & Leyline Channeling**:
+  * Mana expands each turn up to 10+. Players can channel leylines once per turn for free bonus mana, or transmute gold into emergency mana reserves.
 * **Creature Combat**:
   * **Tapping**: Attacking tilts the creature token until untapping on your next turn.
-  * **Keywords**: **Haste**, **Taunt**, **Flying**, **Lifelink**, and **Deathtouch**.
-  * **Simultaneous Trades**: Clash combat deals damage simultaneously to both attacker and defender.
+  * **Keywords**: **Haste**, **Taunt**, **Flying**, **Lifelink**, **Deathtouch**, and **Shield Defenders** (0-power guards that block damage).
 * **5-Floor Boss Ladder**:
-  * **Floor 1**: *Krenko, Goblin Chieftain* (HP 20)
-  * **Floor 2**: *Nissa, Deepwood Dryad* (HP 28)
-  * **Floor 3**: *Liliana, Lich Sorceress* (HP 36)
-  * **Floor 4**: *Karn, Golem Titan* (HP 46)
+  * **Floor 1**: *Krenko, Goblin Chieftain* (HP 34)
+  * **Floor 2**: *Nissa, Deepwood Dryad* (HP 48)
+  * **Floor 3**: *Liliana, Lich Sorceress* (HP 62)
+  * **Floor 4**: *Karn, Golem Titan* (HP 78)
+  * **Floor 5**: *Nicol, Dragon Overlord* (HP 95)
   * **Floor 5**: *Nicol, Dragon Overlord* (HP 60)
 
 ---

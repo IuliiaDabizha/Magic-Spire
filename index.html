@@ -4,266 +4,505 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Magic Spire: The Arcane Grimoire</title>
-    <!-- Vintage & Medieval Typography -->
+    <link rel="icon" type="image/png" href="/icons/mana.png" />
+    <!-- Classic Fantasy & Tabletop Typography -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@500;700;800&family=MedievalSharp&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;700;800;900&family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
   </head>
-  <body class="vintage-theme">
-    <!-- ==================== MAIN MENU SCREEN (VINTAGE TCG THEME) ==================== -->
-    <div id="screen-main-menu" class="screen-container vintage-menu-container">
-      <div class="vintage-parchment-frame">
-        <!-- Ornate Brass Corner Ornaments -->
-        <div class="parchment-corner tl">⚜</div>
-        <div class="parchment-corner tr">⚜</div>
-        <div class="parchment-corner bl">⚜</div>
-        <div class="parchment-corner br">⚜</div>
+  <body class="fantasy-game-theme">
+    <!-- Subtle Edge Vignette Behind All Interactive UI -->
+    <div class="dungeon-atmosphere-vignette" aria-hidden="true"></div>
 
-        <div class="menu-box vintage-menu-box">
-          <!-- Vintage Illustrated Marquee Banner -->
-          <div class="vintage-marquee-frame">
-            <img src="/vintage_spire_title.png" alt="Magic Spire Vintage Engraving" class="vintage-title-illustration" />
-            <div class="vintage-marquee-glow"></div>
+    <!-- Ambient Torch Sparks & Dust Canvas -->
+    <canvas id="ambient-particles-canvas" class="ambient-particles-canvas"></canvas>
+
+    <!-- Global Top Iron & Stone Status Bar -->
+    <header id="global-game-header" class="global-game-header">
+      <div class="header-brand" id="header-brand-btn" title="Return to Title Screen">
+        <img src="/icons/mana.png" alt="Spire Gem" class="brand-gem" />
+        <span class="brand-title">MAGIC SPIRE</span>
+      </div>
+
+      <div class="header-center-stats" id="header-center-stats" style="display: none;">
+        <div class="header-stat-pill" title="Current Sanctum Floor">
+          <img src="/icons/node_boss.png" class="mini-icon" alt="" />
+          <span id="global-floor-label">Sanctum I / V</span>
+        </div>
+        <div class="header-stat-pill stat-hp" title="Player Health">
+          <img src="/icons/hp.png" class="mini-icon" alt="" />
+          <span id="global-hp-label">25 / 25</span>
+        </div>
+        <div class="header-stat-pill stat-gold" title="Player Gold Coins">
+          <img src="/icons/gold.png" class="mini-icon" alt="" />
+          <span id="global-gold-label">50</span>
+        </div>
+        <div class="header-stat-pill stat-deck" title="Master Grimoire Size">
+          <img src="/icons/book.png" class="mini-icon" alt="" />
+          <span id="global-deck-label">10 Cards</span>
+        </div>
+      </div>
+
+      <div class="header-right-actions">
+        <div class="header-player-pill" id="header-btn-account" title="Career Stats & Past Runs">
+          <img id="header-player-avatar" src="/portraits/player_arcanist.png" alt="Player Portrait" class="header-avatar-img" />
+          <div class="header-player-info">
+            <span id="header-player-name" class="header-player-name">Archmage</span>
+            <span id="header-player-score" class="header-player-score"><img src="/icons/gold.png" class="mini-icon" alt="" /> Best: 0</span>
           </div>
+        </div>
 
-          <div class="vintage-flourish">❖ ──────── ✦ ──────── ❖</div>
-          <h1 class="game-title vintage-game-title">MAGIC SPIRE</h1>
-          <p class="game-subtitle vintage-game-subtitle">The Arcane Grimoire • A Roguelike Chronicle of Spells, Shields & Relics</p>
-          <div class="vintage-flourish">❖ ──────── ✦ ──────── ❖</div>
+        <button id="header-btn-leaderboard" class="btn-header-action" title="Hall of Fame & Leaderboards">
+          <img src="/icons/trophy.png" class="header-icon-img" alt="" />
+          <span>Scores</span>
+        </button>
 
-          <!-- Wax Seal Stamp -->
-          <div class="vintage-wax-seal" title="Imperial Seal of the Spire Archmage">
-            <div class="wax-seal-inner">
-              <span class="wax-seal-symbol">⚚</span>
-              <span class="wax-seal-text">SPIRE ARCHMAGE</span>
+        <button id="header-btn-auth" class="btn-header-action" title="Switch or Create Hero">
+          <img src="/icons/user.png" class="header-icon-img" alt="" />
+          <span>Profile</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== MAIN MENU SCREEN (Frameless 90s CRPG Title Stage) ==================== -->
+    <div id="screen-main-menu" class="screen-container main-menu-view">
+      <div class="main-menu-stage">
+        <!-- Centered Open 16-Bit Title Crest over Arcane Monolith Vista -->
+        <header class="menu-hero-branding">
+          <div class="edition-stamp">
+            <img src="/icons/mana.png" class="mini-icon" alt="" />
+            <span>DECKBUILDING × ARCANE DUELS</span>
+            <img src="/icons/mana.png" class="mini-icon" alt="" />
+          </div>
+          <h1 class="brand-title-clean">MAGIC SPIRE</h1>
+          <p class="brand-subtitle-clean">Climb Five Sanctums • Command Creatures &amp; Sorcery</p>
+        </header>
+
+        <!-- Centered 2-Column Stepped RPG Command Panel (No Floating Poster Box) -->
+        <div class="menu-command-column">
+          <nav class="menu-actions-stack">
+            <button id="menu-btn-start" class="btn-menu-option btn-menu-ascend">
+              <img src="/icons/sword.png" class="btn-ascend-icon" alt="" />
+              <span class="btn-primary-text">Ascend the Spire</span>
+            </button>
+
+            <div class="menu-subgrid-2x2">
+              <button id="menu-btn-codex" class="btn-menu-option">
+                <img src="/icons/book.png" class="btn-menu-icon" alt="" />
+                <span>Grimoire Codex (49)</span>
+              </button>
+
+              <button id="menu-btn-scores" class="btn-menu-option">
+                <img src="/icons/trophy.png" class="btn-menu-icon" alt="" />
+                <span>Hall of Fame</span>
+              </button>
+
+              <button id="menu-btn-guide" class="btn-menu-option">
+                <img src="/icons/scroll.png" class="btn-menu-icon" alt="" />
+                <span>Combat Laws</span>
+              </button>
+
+              <button id="menu-btn-sound" class="btn-menu-option">
+                <img src="/icons/volume.png" class="btn-menu-icon" alt="" />
+                <span id="menu-sound-text">Audio: ON</span>
+              </button>
             </div>
-          </div>
+          </nav>
 
-          <!-- Vintage Action Buttons -->
-          <div class="menu-buttons vintage-menu-buttons">
-            <button id="menu-btn-start" class="btn-vintage-primary">
-              <span class="btn-flourish">⚔️</span>
-              <span class="btn-text">ENTER THE SPIRE</span>
-              <span class="btn-flourish">⚔️</span>
-            </button>
-            <button id="menu-btn-codex" class="btn-vintage-secondary">
-              <span class="btn-icon">📜</span>
-              <span class="btn-text">ARCHIVE OF ARTS & CARDS</span>
-            </button>
-            <button id="menu-btn-guide" class="btn-vintage-secondary">
-              <span class="btn-icon">📖</span>
-              <span class="btn-text">GRIMOIRE OF LAWS & COMBAT</span>
-            </button>
-            <button id="menu-btn-sound" class="btn-vintage-secondary">
-              <span class="btn-icon">🔊</span>
-              <span class="btn-text" id="menu-sound-text">LEYLINE AUDIO: ON</span>
-            </button>
-          </div>
-
-          <div class="menu-footer vintage-footer">
-            <span>❖ Five Perilous Sanctums • Merchant Bazaar • Vintage Illustrated Cards ❖</span>
+          <!-- Centered Active Hero Bar -->
+          <div class="menu-player-ribbon">
+            <img id="menu-user-avatar" src="/portraits/player_arcanist.png" alt="Planeswalker Avatar" class="menu-player-avatar" />
+            <div class="menu-player-details">
+              <span class="player-rank-sub">ACTIVE PLANESWALKER</span>
+              <strong id="menu-user-display" class="player-name-text">Archmage Guest</strong>
+            </div>
+            <button id="menu-btn-switch-user" class="btn-menu-switch">Switch Hero</button>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- ==================== ARENA SCREEN (COMBAT) ==================== -->
-    <div id="screen-arena" class="screen-container vintage-arena-container" style="display: none;">
-      <!-- Header Bar -->
-      <header class="top-nav vintage-top-nav">
+    <!-- ==================== CLASS SELECT SCREEN ==================== -->
+    <div id="screen-class-select" class="screen-container class-select-view" style="display: none;">
+      <div class="class-select-panel">
+        <div class="class-select-header">
+          <h1 class="screen-title">CHOOSE YOUR PLANESWALKER</h1>
+          <p class="screen-subtitle">Select your Hero Class, starting relic, and signature spellbook before entering Sanctum I</p>
+        </div>
+
+        <div id="class-cards-container" class="class-cards-grid"></div>
+
+        <div class="class-select-footer">
+          <button id="class-btn-back" class="btn-secondary-action">Return to Title</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SPIRE MAP SCREEN ==================== -->
+    <div id="screen-map" class="screen-container spire-map-view" style="display: none;">
+      <div class="expedition-utility-strip">
         <div class="nav-left">
-          <button id="arena-btn-menu" class="btn-vintage-nav">🏠 Exit to Menu</button>
-          <span id="arena-floor-label" class="floor-badge vintage-floor-badge">Sanctum I / V</span>
-          <div class="gold-badge vintage-gold-badge">
-            <span class="gold-icon">🪙</span>
-            <span id="arena-gold-text">50 Gold</span>
+          <span id="map-floor-label" class="compact-banner-tag">
+            <img src="/icons/node_boss.png" class="mini-icon" alt="" /> Sanctum I / V
+          </span>
+          <span id="map-gold-text" style="display:none;">50 Gold</span>
+          <span id="map-hp-text" style="display:none;">25 / 25 HP</span>
+          <div id="map-passives-tray" class="inline-relics-strip" style="display: none;">
+            <span class="relics-shelf-title">RELICS:</span>
+            <div id="map-passives-list" class="relics-list"></div>
           </div>
         </div>
         <div class="nav-right">
-          <button id="arena-btn-deck" class="btn-vintage-nav">🎴 Spellbook (<span id="arena-deck-count">12</span>)</button>
-          <button id="arena-btn-sound" class="btn-vintage-nav">🔊 Audio</button>
+          <button id="map-btn-deck" class="btn-nav-action">
+            <img src="/icons/book.png" class="mini-icon" alt="" /> Spellbook (<span id="map-deck-count">10</span>)
+          </button>
+          <button id="map-btn-menu" class="btn-nav-action">
+            <img src="/icons/scroll.png" class="mini-icon" alt="" /> Abandon Run
+          </button>
         </div>
-      </header>
-
-      <!-- Active Relics & Enchantments Tray -->
-      <div id="active-passives-tray" class="active-passives-tray vintage-tray" style="display: none;">
-        <span class="tray-title">Active Relics & Auras:</span>
-        <div id="active-passives-list" class="tray-items"></div>
       </div>
 
-      <!-- Main Combat Arena -->
-      <main class="arena vintage-arena">
-        <!-- Enemy Hero Zone -->
-        <div class="hero-banner enemy-banner vintage-banner">
-          <div class="hero-profile">
-            <div id="enemy-avatar" class="hero-avatar vintage-avatar" title="Click to attack enemy sovereign">👺</div>
-            <div class="hero-info">
-              <h3 id="enemy-name">Krenko, Goblin Chieftain</h3>
-              <div class="hero-hp-bar vintage-hp-bar">
-                <div id="enemy-hp-fill" class="hero-hp-fill" style="width: 100%;"></div>
-                <span id="enemy-hp-text" class="hero-hp-text">20 / 20 HP</span>
+      <div class="map-table-frame">
+        <div class="map-parchment-sheet" id="map-parchment-sheet">
+          <div class="map-chart-header">
+            <h2>EXPEDITION CHART — SANCTUM <span id="map-sanctum-num">I</span></h2>
+            <p>Choose an unlocked route from the Spire Gate up to the Archon</p>
+          </div>
+          <div class="map-canvas-wrap">
+            <svg id="map-paths-svg" class="map-paths-svg" aria-hidden="true"></svg>
+            <div id="map-nodes-container" class="map-nodes-container"></div>
+          </div>
+          <div class="map-legend-footer">
+            <span><img src="/icons/node_combat.png" class="legend-mini" alt="" /> Skirmish</span>
+            <span><img src="/icons/node_event.png" class="legend-mini" alt="" /> Shrine</span>
+            <span><img src="/icons/node_rest.png" class="legend-mini" alt="" /> Campfire</span>
+            <span><img src="/icons/node_shop.png" class="legend-mini" alt="" /> Bazaar</span>
+            <span><img src="/icons/node_elite.png" class="legend-mini" alt="" /> Elite</span>
+            <span><img src="/icons/node_boss.png" class="legend-mini" alt="" /> Archon Boss</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== CAMPFIRE REST SITE SCREEN ==================== -->
+    <div id="screen-campfire" class="screen-container campfire-view" style="display: none;">
+      <div class="campfire-haven-panel">
+        <div class="campfire-scene-header">
+          <img src="/icons/node_rest.png" alt="Campfire Haven" class="campfire-scene-icon" />
+          <h1 class="screen-title">CAMPFIRE HAVEN</h1>
+          <p class="screen-subtitle">Tend your wounds by the stone hearth or temper one of your cards before marching onward:</p>
+        </div>
+
+        <div class="campfire-options-grid">
+          <div class="campfire-choice-card" id="campfire-card-rest">
+            <img src="/icons/hp.png" class="choice-card-icon" alt="" />
+            <h3>Rest &amp; Recover</h3>
+            <p>Mend injuries by the fire to restore <strong>35% Max HP</strong> (<span id="campfire-heal-preview">+9 HP</span>).</p>
+            <button id="campfire-btn-rest" class="btn-primary-action">Rest by the Embers</button>
+          </div>
+
+          <div class="campfire-choice-card" id="campfire-card-forge">
+            <img src="/icons/node_elite.png" class="choice-card-icon" alt="" />
+            <h3>Temper &amp; Forge</h3>
+            <p>Upgrade any card in your Grimoire into an <strong>Ensorcelled (+)</strong> version permanently.</p>
+            <button id="campfire-btn-forge" class="btn-secondary-action">Forge a Card (+)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== ARENA SCREEN (Open Stone Sanctum Battlefield + Side Pedestal HUD) ==================== -->
+    <div id="screen-arena" class="screen-container combat-arena-view" style="display: none;">
+      <!-- Slim Top Battle Actions & Relics Bar -->
+      <div class="arena-top-strip">
+        <div class="nav-left">
+          <button id="arena-btn-menu" class="btn-nav-action"><img src="/icons/scroll.png" class="mini-icon" alt="" /> Retreat</button>
+          <span id="arena-floor-label" class="compact-banner-tag"><img src="/icons/node_boss.png" class="mini-icon" alt="" /> Sanctum I / V</span>
+          <span id="arena-gold-text" style="display:none;">50 Gold</span>
+          <div id="active-passives-tray" class="inline-relics-strip" style="display: none;">
+            <span class="relics-shelf-title">RELICS:</span>
+            <div id="active-passives-list" class="relics-list"></div>
+          </div>
+        </div>
+        <div class="nav-right">
+          <button id="arena-btn-deck" class="btn-nav-action">
+            <img src="/icons/book.png" class="mini-icon" alt="" /> Spellbook (<span id="arena-deck-count">10</span>)
+          </button>
+          <button id="arena-btn-sound" class="btn-nav-action"><img src="/icons/volume.png" class="mini-icon" alt="" /> Audio</button>
+        </div>
+      </div>
+
+      <!-- Main Combat Chamber -->
+      <main class="arena-grand-chamber" id="arena-grand-chamber">
+        <div id="arena-turn-banner" class="arena-turn-banner" style="display: none;"></div>
+
+        <!-- Top Enemy Sovereign Crest -->
+        <div class="hero-rostrum enemy-rostrum" id="enemy-hero-banner">
+          <div class="hero-portrait-group">
+            <div id="enemy-avatar" class="hero-avatar portrait-frame" title="Click to attack enemy sovereign">
+              <img src="/portraits/boss_krenko.png" alt="Enemy Sovereign" class="avatar-portrait-img" />
+            </div>
+            <div class="hero-meta-group">
+              <div class="hero-title-row">
+                <h3 id="enemy-name">Krenko, Goblin Chieftain</h3>
+                <span id="enemy-enrage-badge" class="enrage-tag" style="display: none;">ENRAGED</span>
+              </div>
+              <div class="hp-gauge-container">
+                <div id="enemy-hp-fill" class="hp-gauge-fill enemy-hp-color" style="width: 100%;"></div>
+                <span id="enemy-hp-text" class="hp-gauge-readout"><img src="/icons/hp.png" class="mini-icon" alt="" /> 20 / 20 HP</span>
               </div>
             </div>
           </div>
-          <div class="mana-pool vintage-mana-pool">
-            <span class="mana-gem"></span>
-            <span>Spire Adversary</span>
+
+          <div class="hero-defense-group">
+            <div id="enemy-shield-badge" class="shield-counter-badge" style="display: none;">
+              <img src="/icons/shield.png" class="mini-icon" alt="" />
+              <span id="enemy-shield-text">0</span>
+            </div>
+            <span class="rostrum-subtext" id="enemy-role-label">Spire Adversary</span>
           </div>
         </div>
 
-        <!-- Enemy Battlefield -->
-        <div class="battlefield-zone vintage-battlefield" id="enemy-battlefield">
-          <span class="battlefield-label">Enemy Battlefront</span>
-        </div>
+        <!-- Open Sanctum Floor (No nested empty border boxes!) -->
+        <div class="arena-battleground-table">
+          <div class="battlefield-mat enemy-mat" id="enemy-battlefield">
+            <span class="mat-label">Enemy Vanguard</span>
+          </div>
 
-        <!-- Combat Bar / Log Ticker & Action Buttons -->
-        <div class="combat-bar vintage-combat-bar">
-          <div class="log-scroll" id="log-text">Prepare for battle! Summon creatures, raise shields, and manage mana.</div>
-          <div class="combat-actions-group">
-            <button id="btn-channel-mana" class="btn-vintage-channel" title="Channel leyline energy for extra mana! Free once per turn, or 10 gold for +2 mana.">⚡ Channel Mana</button>
-            <button id="btn-end-turn" class="btn-vintage-turn">End Turn ⏳</button>
+          <div class="arena-control-strip" id="arena-control-strip">
+            <div class="combat-ticker-wrap">
+              <div class="combat-target-hint" id="combat-target-hint" style="display: none;"></div>
+              <div class="combat-ticker-text" id="log-text">Summon creatures or cast spells from your hand.</div>
+            </div>
+            <div class="combat-controls-group">
+              <button id="btn-toggle-hand" class="btn-hand-toggle" type="button" aria-expanded="true">Stow Hand</button>
+              <button id="btn-channel-mana" class="btn-channel-energy" title="Channel extra mana once per turn (+1 free, or +2 for 10 Gold)">
+                <img src="/icons/mana.png" class="mini-icon" alt="" /> Channel Mana
+              </button>
+              <button id="btn-end-turn" class="btn-end-turn-action">
+                <span>END TURN</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="battlefield-mat player-mat" id="player-battlefield">
+            <span class="mat-label">Your Vanguard</span>
           </div>
         </div>
 
-        <!-- Player Battlefield -->
-        <div class="battlefield-zone vintage-battlefield" id="player-battlefield">
-          <span class="battlefield-label">Your Battlefront (Click your attacking warrior, then target enemy. Shields cannot attack)</span>
-        </div>
+        <!-- Classic Bottom RPG Command Console: Hero Pedestal (Left) + Fanned Cards (Right) -->
+        <div class="arena-bottom-dock" id="arena-bottom-dock">
+          <div class="hero-rostrum player-rostrum" id="player-hero-banner">
+            <div class="player-pedestal-top">
+              <div id="player-avatar" class="hero-avatar portrait-frame" title="Your Planeswalker">
+                <img src="/portraits/player_arcanist.png" alt="Planeswalker" class="avatar-portrait-img" />
+              </div>
+              <div class="hero-meta-group">
+                <h3 id="player-name">Planeswalker</h3>
+                <div class="hp-gauge-container player-hp-bar">
+                  <div id="player-hp-fill" class="hp-gauge-fill player-hp-color" style="width: 100%;"></div>
+                  <span id="player-hp-text" class="hp-gauge-readout"><img src="/icons/hp.png" class="mini-icon" alt="" /> 25 / 25 HP</span>
+                </div>
+              </div>
+            </div>
 
-        <!-- Player Hero Zone -->
-        <div class="hero-banner player-banner vintage-banner">
-          <div class="hero-profile">
-            <div id="player-avatar" class="hero-avatar vintage-avatar">🧙‍♂️</div>
-            <div class="hero-info">
-              <h3 id="player-name">Planeswalker</h3>
-              <div class="hero-hp-bar vintage-hp-bar">
-                <div id="player-hp-fill" class="hero-hp-fill" style="width: 100%;"></div>
-                <span id="player-hp-text" class="hero-hp-text">25 / 25 HP</span>
+            <div class="player-resources-group">
+              <div class="mana-crystal-gauge">
+                <img src="/icons/mana.png" class="mini-icon" alt="" />
+                <span id="player-mana-text">1 / 1 Mana</span>
+              </div>
+              <div class="pedestal-mini-row">
+                <div id="player-shield-badge" class="shield-counter-badge" style="display: none;">
+                  <img src="/icons/shield.png" class="mini-icon" alt="" />
+                  <span>Shield:</span>
+                  <span id="player-shield-text">0</span>
+                </div>
+                <div class="gold-counter-badge">
+                  <img src="/icons/gold.png" class="mini-icon" alt="" />
+                  <span id="player-gold-status">50</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="pedestal-piles-row">
+              <div class="pile-chip" title="Cards remaining in Library">
+                <span class="pile-chip-label">LIBRARY:</span>
+                <strong id="arena-library-count">6</strong>
+              </div>
+              <div class="pile-chip" title="Cast spells in Crypt">
+                <span class="pile-chip-label">CRYPT:</span>
+                <strong id="arena-graveyard-count">0</strong>
               </div>
             </div>
           </div>
-          <div class="hero-stats-group">
-            <div id="player-shield-badge" class="shield-badge vintage-shield-badge" style="display: none;">
-              <span>🛡️ Shield Block</span>
-              <span id="player-shield-text">0</span>
-            </div>
-            <div class="mana-pool vintage-mana-pool">
-              <span class="mana-gem"></span>
-              <span id="player-mana-text">1 / 1 Mana</span>
-            </div>
-            <div class="hero-gold-indicator vintage-gold-indicator">
-              <span>🪙</span>
-              <span id="player-gold-status">50</span>
-            </div>
-          </div>
-        </div>
 
-        <!-- Player Hand Zone -->
-        <div class="hand-zone vintage-hand-zone" id="player-hand">
-          <!-- Rendered dynamically -->
+          <div class="hand-stowed-message" id="hand-stowed-message" aria-live="polite"></div>
+          <div class="hand-shelf-zone" id="player-hand"></div>
         </div>
       </main>
     </div>
 
-    <!-- ==================== SHOP SCREEN (MERCHANT BAZAAR) ==================== -->
-    <div id="screen-shop" class="screen-container vintage-shop-container" style="display: none;">
-      <div class="shop-wrapper vintage-shop-wrapper">
-        <header class="shop-header vintage-shop-header">
-          <div class="merchant-badge">
-            <span class="merchant-avatar vintage-merchant-avatar">🧙‍♂️</span>
-            <div>
-              <h2>Grimvald's Arcane Emporium</h2>
-              <p id="shop-merchant-quote">"Welcome, weary traveler. Gold buys power, shields, and ancient arts in the Spire."</p>
+    <!-- ==================== SHOP SCREEN (GRIMVALD'S BAZAAR) ==================== -->
+    <div id="screen-shop" class="screen-container shop-bazaar-view" style="display: none;">
+      <div class="shop-bazaar-frame">
+        <header class="shop-merchant-header">
+          <div class="merchant-profile-card">
+            <div class="merchant-portrait-wrapper">
+              <img src="/portraits/npc_merchant.png" alt="Grimvald the Merchant" class="merchant-portrait-img" />
+            </div>
+            <div class="merchant-speech">
+              <h2>Grimvald's Arcane Curio Vault</h2>
+              <p id="shop-merchant-quote">"Step closer, Planeswalker. Coin trades for sharp steel, rare ink, and steady vitality."</p>
             </div>
           </div>
-          <div class="shop-header-actions">
-            <div class="gold-badge vintage-gold-badge">
-              <span class="gold-icon">🪙</span>
+          <div class="shop-action-cluster">
+            <div class="status-pill gold-pill">
+              <img src="/icons/gold.png" class="mini-icon" alt="" />
               <span id="shop-gold-text">50 Gold</span>
             </div>
-            <button id="shop-btn-deck" class="btn-vintage-nav">🎴 Spellbook (<span id="shop-deck-count">12</span>)</button>
-            <button id="shop-btn-proceed" class="btn-vintage-proceed">Ascend to Next Sanctum ➡️</button>
+            <button id="shop-btn-deck" class="btn-nav-action"><img src="/icons/book.png" class="mini-icon" alt="" /> Spellbook (<span id="shop-deck-count">10</span>)</button>
+            <button id="shop-btn-proceed" class="btn-primary-action">Return to Map</button>
           </div>
         </header>
 
-        <!-- Cards For Sale Section -->
-        <section class="shop-section vintage-shop-section">
-          <div class="shop-section-title">
-            <h3>📜 Illustrated Cards For Sale (Varied Mana Costs & Rarities)</h3>
-            <button id="shop-btn-reroll" class="btn-vintage-small">🔄 Restock Goods (15 🪙)</button>
+        <section class="shop-inventory-section">
+          <div class="section-headline-row">
+            <h3>Cards &amp; Relics For Sale</h3>
+            <button id="shop-btn-reroll" class="btn-secondary-action btn-sm">
+              <img src="/icons/gold.png" class="mini-icon" alt="" /> Restock Goods (15 Gold)
+            </button>
           </div>
-          <div id="shop-cards-grid" class="shop-cards-grid">
-            <!-- Cards rendered dynamically -->
-          </div>
+          <div id="shop-cards-grid" class="shop-cards-grid"></div>
         </section>
 
-        <!-- Merchant Services Section -->
-        <section class="shop-section vintage-shop-section">
-          <div class="shop-section-title">
-            <h3>🔮 Merchant Services & Enhancements</h3>
+        <section class="shop-inventory-section">
+          <div class="section-headline-row">
+            <h3>Apothecary &amp; Grimoire Services</h3>
           </div>
-          <div class="services-grid">
-            <div class="service-card vintage-service-card" id="service-mana">
-              <div class="service-icon">💎</div>
-              <div class="service-info">
+          <div class="services-roster-grid">
+            <div class="service-station-card" id="service-mana">
+              <div class="service-symbol-wrap"><img src="/icons/mana.png" class="service-img" alt="" /></div>
+              <div class="service-details">
                 <h4>Arcane Mana Core</h4>
-                <p>Permanently increase starting Max Mana by +1 for the entire run.</p>
+                <p>Permanently increase starting Max Mana by +1 for the run.</p>
               </div>
-              <button id="service-btn-mana" class="btn-vintage-service">Attune (40 🪙)</button>
+              <button id="service-btn-mana" class="btn-service-buy">Attune (40 Gold)</button>
             </div>
 
-            <div class="service-card vintage-service-card" id="service-purge">
-              <div class="service-icon">🔥</div>
-              <div class="service-info">
-                <h4>Deck Purge</h4>
-                <p>Permanently burn and remove an unwanted card from your deck.</p>
+            <div class="service-station-card" id="service-purge">
+              <div class="service-symbol-wrap"><img src="/icons/node_combat.png" class="service-img" alt="" /></div>
+              <div class="service-details">
+                <h4>Grimoire Purge</h4>
+                <p>Permanently burn an unwanted card so strong draws cycle faster.</p>
               </div>
-              <button id="service-btn-purge" class="btn-vintage-service">Purge (40 🪙)</button>
+              <button id="service-btn-purge" class="btn-service-buy">Purge (40 Gold)</button>
             </div>
 
-            <div class="service-card vintage-service-card" id="service-heal">
-              <div class="service-icon">🧪</div>
-              <div class="service-info">
-                <h4>Flask of Restoration</h4>
-                <p>Restore 10 Health Points to your Hero.</p>
+            <div class="service-station-card" id="service-heal">
+              <div class="service-symbol-wrap"><img src="/icons/hp.png" class="service-img" alt="" /></div>
+              <div class="service-details">
+                <h4>Flask of Vitality</h4>
+                <p>Restore 10 Health Points immediately.</p>
               </div>
-              <button id="service-btn-heal" class="btn-vintage-service">Drink (25 🪙)</button>
+              <button id="service-btn-heal" class="btn-service-buy">Drink (25 Gold)</button>
             </div>
 
-            <div class="service-card vintage-service-card" id="service-maxhp">
-              <div class="service-icon">💖</div>
-              <div class="service-info">
+            <div class="service-station-card" id="service-maxhp">
+              <div class="service-symbol-wrap"><img src="/icons/shield.png" class="service-img" alt="" /></div>
+              <div class="service-details">
                 <h4>Titan's Elixir</h4>
-                <p>Permanently increase Max HP by +5 and restore 5 HP.</p>
+                <p>Permanently increase Max HP by +5 and heal 5 HP.</p>
               </div>
-              <button id="service-btn-maxhp" class="btn-vintage-service">Imbibe (45 🪙)</button>
+              <button id="service-btn-maxhp" class="btn-service-buy">Imbibe (45 Gold)</button>
             </div>
           </div>
         </section>
       </div>
     </div>
 
-    <!-- ==================== MODALS ==================== -->
-    <div id="modal-overlay" class="modal-overlay vintage-modal-overlay" style="display: none;">
-      <div class="modal-box vintage-modal-box" id="modal-box">
-        <div class="modal-header vintage-modal-header">
-          <h2 id="modal-title">Title</h2>
-          <button id="modal-btn-close" class="modal-close-icon vintage-close-icon">✖</button>
+    <!-- ==================== AUTH & SCOREBOARD MODAL ==================== -->
+    <div id="modal-auth" class="modal-overlay" style="display: none;">
+      <div class="modal-box auth-modal-box">
+        <div class="modal-header">
+          <div>
+            <h2 class="modal-title" id="auth-modal-title">Planeswalker Career &amp; Scores</h2>
+            <p class="modal-subtitle">Keep your records, high scores, and ascend the Spire leaderboards</p>
+          </div>
+          <button id="modal-auth-close" class="modal-close-icon" aria-label="Close">&times;</button>
         </div>
-        <div id="modal-tabs" class="modal-tabs vintage-tabs" style="display: none;">
+
+        <div class="modal-tabs">
+          <button class="modal-tab-btn active" id="auth-tab-profile">Career &amp; Stats</button>
+          <button class="modal-tab-btn" id="auth-tab-switch">Switch Profile</button>
+          <button class="modal-tab-btn" id="auth-tab-leaderboard">Hall of Fame</button>
+        </div>
+
+        <div class="modal-body auth-modal-body" id="auth-modal-content"></div>
+      </div>
+    </div>
+
+    <!-- ==================== GENERAL MODALS (Archive, Deck, Forge) ==================== -->
+    <div id="modal-overlay" class="modal-overlay" style="display: none;">
+      <div class="modal-box archive-modal-box" id="modal-box">
+        <div class="modal-header">
+          <h2 id="modal-title">Title</h2>
+          <button id="modal-btn-close" class="modal-close-icon" aria-label="Close">&times;</button>
+        </div>
+        <div id="modal-tabs" class="modal-tabs" style="display: none;">
           <button class="modal-tab-btn active" data-filter="ALL">All Cards</button>
           <button class="modal-tab-btn" data-filter="CREATURE">Creatures</button>
           <button class="modal-tab-btn" data-filter="SPELL">Spells</button>
-          <button class="modal-tab-btn" data-filter="ARTIFACT">Artifacts</button>
-          <button class="modal-tab-btn" data-filter="POTION">Mana & Potions</button>
+          <button class="modal-tab-btn" data-filter="ARTIFACT">Relics &amp; Auras</button>
+          <button class="modal-tab-btn" data-filter="POTION">Mana &amp; Potions</button>
         </div>
-        <p id="modal-subtitle" class="modal-subtitle vintage-modal-subtitle"></p>
-        <div id="modal-body" class="modal-body vintage-modal-body"></div>
-        <div id="modal-footer" class="modal-footer vintage-modal-footer">
-          <button id="modal-btn-action" class="btn-vintage-primary btn-modal-action">OK</button>
+        <p id="modal-subtitle" class="modal-subtitle"></p>
+        <div id="modal-body" class="modal-body"></div>
+        <div id="modal-footer" class="modal-footer">
+          <button id="modal-btn-action" class="btn-primary-action btn-modal-action">OK</button>
         </div>
       </div>
     </div>
+
+    <!-- ==================== SHRINE EVENT MODAL ==================== -->
+    <div id="modal-event" class="modal-overlay" style="display: none;">
+      <div class="modal-box event-modal-box">
+        <div class="modal-header">
+          <div class="event-title-wrap">
+            <img src="/icons/node_event.png" id="event-icon" class="mini-icon" alt="" />
+            <h2 id="event-title">The Mystic Shrine</h2>
+          </div>
+        </div>
+        <div class="event-body">
+          <p id="event-narration" class="event-narration-text">A mystical aura surrounds this chamber...</p>
+          <div class="divider-line"></div>
+          <div id="event-choices-container" class="event-choices-container"></div>
+          <div id="event-result-box" class="event-result-box" style="display: none;">
+            <p id="event-result-text"></p>
+            <button id="event-btn-continue" class="btn-primary-action">Continue Ascent</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== IN-GAME CONFIRMATION DIALOG (Replaces browser confirm/prompt) ==================== -->
+    <div id="modal-confirm" class="modal-overlay confirm-overlay" style="display: none;">
+      <div class="modal-box confirm-modal-box">
+        <div class="modal-header">
+          <h2 id="confirm-title">Confirm Action</h2>
+        </div>
+        <div class="confirm-body">
+          <p id="confirm-message" class="confirm-message-text"></p>
+          <input type="text" id="confirm-prompt-input" class="game-input" style="display: none;" maxlength="24" />
+        </div>
+        <div class="modal-footer confirm-footer">
+          <button id="confirm-btn-cancel" class="btn-secondary-action btn-sm">Cancel</button>
+          <button id="confirm-btn-ok" class="btn-primary-action btn-modal-action btn-sm">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Floating Combat Text & Impact FX Layer -->
+    <div id="floating-effects-layer" class="floating-effects-layer"></div>
 
     <script type="module" src="/src/main.ts"></script>
   </body>

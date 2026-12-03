@@ -1,16 +1,52 @@
 import './style.css';
 import { MagicSpireEngine } from './game';
-import { Card, CreatureInstance } from './types';
-import { getAllCardsList } from './cards';
-import { getCardArtSvg } from './cardArt';
+import { Card, CreatureInstance, HeroState } from './types';
+import { getAllCardsList, HERO_CLASSES } from './cards';
+import { getCardArtSvg, preloadCardArtwork } from './cardArt';
 import { sound } from './sound';
+import { initAmbientParticles } from './ambient';
+import { auth, AVATAR_OPTIONS } from './auth';
 
 const engine = new MagicSpireEngine();
+let handIsStowed = false;
+let wasArenaScreen = false;
+let previousArenaPhase = '';
+
+// Global Header Elements
+const headerBrandBtn = document.getElementById('header-brand-btn')!;
+const headerCenterStats = document.getElementById('header-center-stats')!;
+const globalFloorLabel = document.getElementById('global-floor-label')!;
+const globalHpLabel = document.getElementById('global-hp-label')!;
+const globalGoldLabel = document.getElementById('global-gold-label')!;
+const globalDeckLabel = document.getElementById('global-deck-label')!;
+
+const headerPlayerAvatar = document.getElementById('header-player-avatar') as HTMLImageElement;
+const headerPlayerName = document.getElementById('header-player-name')!;
+const headerPlayerScore = document.getElementById('header-player-score')!;
+const headerBtnAccount = document.getElementById('header-btn-account')!;
+const headerBtnLeaderboard = document.getElementById('header-btn-leaderboard')!;
+const headerBtnAuth = document.getElementById('header-btn-auth')!;
+
+const menuUserDisplay = document.getElementById('menu-user-display')!;
+const menuBtnSwitchUser = document.getElementById('menu-btn-switch-user')!;
+const menuBtnScores = document.getElementById('menu-btn-scores')!;
+
+// Auth Modal Elements
+const modalAuth = document.getElementById('modal-auth')!;
+const modalAuthClose = document.getElementById('modal-auth-close')!;
+const authModalTitle = document.getElementById('auth-modal-title')!;
+const authModalContent = document.getElementById('auth-modal-content')!;
+const authTabProfile = document.getElementById('auth-tab-profile')!;
+const authTabSwitch = document.getElementById('auth-tab-switch')!;
+const authTabLeaderboard = document.getElementById('auth-tab-leaderboard')!;
 
 // Screens
 const screenMainMenu = document.getElementById('screen-main-menu')!;
+const screenClassSelect = document.getElementById('screen-class-select')!;
+const screenMap = document.getElementById('screen-map')!;
 const screenArena = document.getElementById('screen-arena')!;
 const screenShop = document.getElementById('screen-shop')!;
+const screenCampfire = document.getElementById('screen-campfire')!;
 
 // Main Menu Elements
 const menuBtnStart = document.getElementById('menu-btn-start')!;
@@ -19,7 +55,31 @@ const menuBtnGuide = document.getElementById('menu-btn-guide')!;
 const menuBtnSound = document.getElementById('menu-btn-sound')!;
 const menuSoundText = document.getElementById('menu-sound-text')!;
 
+// Class Select Elements
+const classCardsContainer = document.getElementById('class-cards-container')!;
+const classBtnBack = document.getElementById('class-btn-back')!;
+
+// Map Elements
+const mapFloorLabel = document.getElementById('map-floor-label')!;
+const mapGoldText = document.getElementById('map-gold-text')!;
+const mapHpText = document.getElementById('map-hp-text')!;
+const mapDeckCount = document.getElementById('map-deck-count')!;
+const mapBtnDeck = document.getElementById('map-btn-deck')!;
+const mapBtnMenu = document.getElementById('map-btn-menu')!;
+const mapPassivesTray = document.getElementById('map-passives-tray')!;
+const mapPassivesList = document.getElementById('map-passives-list')!;
+const mapSanctumNum = document.getElementById('map-sanctum-num')!;
+const mapNodesContainer = document.getElementById('map-nodes-container')!;
+const mapPathsSvg = document.getElementById('map-paths-svg') as SVGSVGElement | null;
+
+// Campfire Elements
+const campfireHealPreview = document.getElementById('campfire-heal-preview')!;
+const campfireBtnRest = document.getElementById('campfire-btn-rest') as HTMLButtonElement;
+const campfireBtnForge = document.getElementById('campfire-btn-forge') as HTMLButtonElement;
+
 // Arena Elements
+const arenaGrandChamber = document.getElementById('arena-grand-chamber');
+const arenaTurnBanner = document.getElementById('arena-turn-banner');
 const arenaBtnMenu = document.getElementById('arena-btn-menu')!;
 const arenaFloorLabel = document.getElementById('arena-floor-label')!;
 const arenaGoldText = document.getElementById('arena-gold-text')!;
@@ -31,16 +91,26 @@ const activePassivesTray = document.getElementById('active-passives-tray')!;
 const activePassivesList = document.getElementById('active-passives-list')!;
 
 const enemyAvatar = document.getElementById('enemy-avatar')!;
+const enemyHeroBanner = document.getElementById('enemy-hero-banner');
 const enemyName = document.getElementById('enemy-name')!;
 const enemyHpFill = document.getElementById('enemy-hp-fill')!;
 const enemyHpText = document.getElementById('enemy-hp-text')!;
 const enemyBattlefield = document.getElementById('enemy-battlefield')!;
+const enemyEnrageBadge = document.getElementById('enemy-enrage-badge')!;
+const enemyShieldBadge = document.getElementById('enemy-shield-badge')!;
+const enemyShieldText = document.getElementById('enemy-shield-text')!;
+const enemyRoleLabel = document.getElementById('enemy-role-label');
 
+const combatTargetHint = document.getElementById('combat-target-hint');
 const logText = document.getElementById('log-text')!;
 const btnChannelMana = document.getElementById('btn-channel-mana') as HTMLButtonElement;
 const btnEndTurn = document.getElementById('btn-end-turn') as HTMLButtonElement;
+const btnToggleHand = document.getElementById('btn-toggle-hand') as HTMLButtonElement;
+const arenaBottomDock = document.getElementById('arena-bottom-dock')!;
+const handStowedMessage = document.getElementById('hand-stowed-message')!;
 
 const playerAvatar = document.getElementById('player-avatar')!;
+const playerHeroBanner = document.getElementById('player-hero-banner');
 const playerName = document.getElementById('player-name')!;
 const playerHpFill = document.getElementById('player-hp-fill')!;
 const playerHpText = document.getElementById('player-hp-text')!;
@@ -50,6 +120,8 @@ const playerManaText = document.getElementById('player-mana-text')!;
 const playerGoldStatus = document.getElementById('player-gold-status')!;
 const playerBattlefield = document.getElementById('player-battlefield')!;
 const playerHand = document.getElementById('player-hand')!;
+const arenaLibraryCount = document.getElementById('arena-library-count');
+const arenaGraveyardCount = document.getElementById('arena-graveyard-count');
 
 // Shop Elements
 const shopGoldText = document.getElementById('shop-gold-text')!;
@@ -64,7 +136,7 @@ const serviceBtnPurge = document.getElementById('service-btn-purge') as HTMLButt
 const serviceBtnHeal = document.getElementById('service-btn-heal') as HTMLButtonElement;
 const serviceBtnMaxHp = document.getElementById('service-btn-maxhp') as HTMLButtonElement;
 
-// Modal Elements
+// General Modal Elements
 const modalOverlay = document.getElementById('modal-overlay')!;
 const modalTitle = document.getElementById('modal-title')!;
 const modalCloseBtn = document.getElementById('modal-btn-close')!;
@@ -73,7 +145,114 @@ const modalTabs = document.getElementById('modal-tabs')!;
 const modalBody = document.getElementById('modal-body')!;
 const modalBtnAction = document.getElementById('modal-btn-action') as HTMLButtonElement;
 
-// --- Vintage Illustrated Card Renderer ---
+// Shrine Event Modal Elements
+const modalEvent = document.getElementById('modal-event')!;
+const eventIcon = document.getElementById('event-icon');
+const eventTitle = document.getElementById('event-title')!;
+const eventNarration = document.getElementById('event-narration')!;
+const eventChoicesContainer = document.getElementById('event-choices-container')!;
+const eventResultBox = document.getElementById('event-result-box')!;
+const eventResultText = document.getElementById('event-result-text')!;
+const eventBtnContinue = document.getElementById('event-btn-continue')!;
+
+// Custom Confirm / Prompt Dialog Elements
+const modalConfirm = document.getElementById('modal-confirm')!;
+const confirmTitle = document.getElementById('confirm-title')!;
+const confirmMessage = document.getElementById('confirm-message')!;
+const confirmPromptInput = document.getElementById('confirm-prompt-input') as HTMLInputElement;
+const confirmBtnCancel = document.getElementById('confirm-btn-cancel') as HTMLButtonElement;
+const confirmBtnOk = document.getElementById('confirm-btn-ok') as HTMLButtonElement;
+
+// Floating Layer
+const floatingLayer = document.getElementById('floating-effects-layer')!;
+
+// --- Animation & Run Outcome State ---
+let prevPlayerBoardIds = new Set<string>();
+let prevEnemyBoardIds = new Set<string>();
+let prevTappedIds = new Set<string>();
+let prevTurnNumber = -1;
+let prevCombatPhase = '';
+let prevEncounterKey = '';
+let turnBannerTimeout: number | null = null;
+let lastMapNodeElements = new Map<string, HTMLElement>();
+let outcomeRecordedForRun = false;
+
+// --- In-Game Confirm / Prompt Helper (replaces window.confirm / window.prompt / window.alert) ---
+function showConfirmDialog(options: {
+  title: string;
+  message: string;
+  okLabel?: string;
+  cancelLabel?: string | null;
+  withInput?: boolean;
+  defaultValue?: string;
+  onConfirm: (value?: string) => void;
+}) {
+  confirmTitle.innerText = options.title;
+  confirmMessage.innerText = options.message;
+  confirmBtnOk.innerText = options.okLabel || 'Confirm';
+
+  if (options.cancelLabel === null) {
+    confirmBtnCancel.style.display = 'none';
+  } else {
+    confirmBtnCancel.style.display = 'inline-flex';
+    confirmBtnCancel.innerText = options.cancelLabel || 'Cancel';
+  }
+
+  if (options.withInput) {
+    confirmPromptInput.style.display = 'block';
+    confirmPromptInput.value = options.defaultValue || '';
+    window.setTimeout(() => confirmPromptInput.focus(), 40);
+  } else {
+    confirmPromptInput.style.display = 'none';
+  }
+
+  modalConfirm.style.display = 'flex';
+
+  const close = () => {
+    modalConfirm.style.display = 'none';
+  };
+
+  confirmBtnCancel.onclick = close;
+  confirmBtnOk.onclick = () => {
+    const val = confirmPromptInput.value;
+    close();
+    options.onConfirm(options.withInput ? val : undefined);
+  };
+}
+
+function getEnemyPortraitUrl(enemy: HeroState): string {
+  if (enemy.avatarUrl) return enemy.avatarUrl;
+  const n = (enemy.name || '').toLowerCase();
+  if (n.includes('goblin')) return '/art/goblin_scout.png';
+  if (n.includes('dryad')) return '/portraits/boss_malakor.png';
+  if (n.includes('crypt') || n.includes('revenant')) return '/art/ancient_lich.png';
+  if (n.includes('automaton') || n.includes('sentry')) return '/art/obsidian_golem.png';
+  if (n.includes('gorgon')) return '/art/deadly_recluse.png';
+  if (n.includes('centurion') || n.includes('ironclad')) return '/art/iron_shieldbearer.png';
+  if (n.includes('drake')) return '/art/shivan_hellkite.png';
+  return '/portraits/boss_krenko.png';
+}
+
+function triggerTransientClass(el: Element | null, className: string, ms: number = 420) {
+  if (!el) return;
+  el.classList.remove(className);
+  void (el as HTMLElement).offsetWidth;
+  el.classList.add(className);
+  window.setTimeout(() => el.classList.remove(className), ms);
+}
+
+function showTurnBanner(label: string, variant: 'player' | 'enemy' | 'start') {
+  if (!arenaTurnBanner) return;
+  if (turnBannerTimeout) window.clearTimeout(turnBannerTimeout);
+  arenaTurnBanner.innerText = label;
+  arenaTurnBanner.className = `arena-turn-banner banner-${variant}`;
+  arenaTurnBanner.style.display = 'flex';
+  turnBannerTimeout = window.setTimeout(() => {
+    if (arenaTurnBanner) arenaTurnBanner.style.display = 'none';
+  }, 1150);
+}
+
+// --- Classic Physical CCG Card Renderer ---
 function renderCardElement(
   card: Card,
   options: {
@@ -84,6 +263,8 @@ function renderCardElement(
     priceActionLabel?: string;
     onPriceAction?: () => void;
     isPurgeMode?: boolean;
+    isForgeMode?: boolean;
+    isSelected?: boolean;
   } = {}
 ): HTMLElement {
   const container = document.createElement('div');
@@ -94,64 +275,80 @@ function renderCardElement(
   const rarityClass = `rarity-${card.rarity.toLowerCase()}`;
   const castClass = options.canCast === false ? 'cant-cast' : '';
   const purgeClass = options.isPurgeMode ? 'card-purge-prompt' : '';
+  const forgeClass = options.isForgeMode ? 'card-forge-prompt' : '';
+  const upgradedClass = card.isUpgraded ? 'is-upgraded' : '';
+  const selectedClass = options.isSelected ? 'selected-spell' : '';
 
-  el.className = `vintage-card ${typeClass} ${rarityClass} ${castClass} ${purgeClass}`;
+  el.className = `vintage-card ${typeClass} ${rarityClass} ${castClass} ${purgeClass} ${forgeClass} ${upgradedClass} ${selectedClass}`;
+  const cardDetails = [
+    card.name,
+    card.description,
+    card.keywords?.length ? `Keywords: ${card.keywords.join(', ')}` : '',
+    card.type === 'CREATURE' ? `${card.power ?? 0} Power / ${card.toughness ?? 0} Toughness` : ''
+  ].filter(Boolean).join('\n');
+  el.title = cardDetails;
+  el.setAttribute('aria-label', cardDetails);
 
-  const isShield = card.keywords?.includes('DEFENDER') || card.keywords?.includes('SHIELD') || (card.type === 'CREATURE' && card.power === 0);
+  const baseTypeName = card.type === 'CREATURE' ? 'Creature'
+    : card.type === 'SPELL' ? 'Spell'
+    : card.type === 'ARTIFACT' ? 'Artifact'
+    : card.type === 'ENCHANTMENT' ? 'Enchantment'
+    : card.type === 'POTION' ? 'Potion'
+    : 'Card';
 
-  const typeLabel = card.type === 'CREATURE'
-    ? (isShield ? `🛡️ Shield Guard • ${card.subType || 'Wall'}` : `⚔️ Creature • ${card.subType || 'Minion'}`)
-    : (card.type === 'SPELL' ? `✨ Spell • ${card.subType || 'Magic'}`
-    : (card.type === 'ARTIFACT' ? `🏺 Artifact • ${card.subType || 'Relic'}`
-    : `🔮 ${card.type} • ${card.subType || 'Magic'}`));
+  const fullTypeDisplay = card.subType && card.subType.toLowerCase() !== baseTypeName.toLowerCase()
+    ? `${baseTypeName} — ${card.subType}`
+    : baseTypeName;
+
+  const typeIconSrc = card.type === 'CREATURE'
+    ? '/icons/sword.png'
+    : (card.type === 'ARTIFACT' || card.type === 'ENCHANTMENT'
+      ? '/icons/shield.png'
+      : '/icons/mana.png');
+
+  const typeLabel = `<img src="${typeIconSrc}" class="card-type-icon" alt="" /> <span>${fullTypeDisplay}</span>`;
 
   const ptHtml = card.type === 'CREATURE'
-    ? (isShield
-      ? `<div class="vintage-pt-plaque is-shield-plaque" title="Shield Protection (Cannot attack)">🛡️ ${card.toughness}</div>`
-      : `<div class="vintage-pt-plaque" title="Power / Toughness">⚔️ ${card.power} / 🛡️ ${card.toughness}</div>`)
+    ? `<div class="vintage-pt-plaque" title="Power / Toughness"><img src="/icons/sword.png" class="plaque-icon" alt="" /> ${card.power} <span class="plaque-divider">/</span> <img src="/icons/shield.png" class="plaque-icon" alt="" /> ${card.toughness}</div>`
     : '';
 
-  const artSvgHtml = getCardArtSvg(card.key || '', card.name);
+  const artSvgHtml = getCardArtSvg(card.key || '', card.name, card.imageUrl);
 
-  const keywordsPills = card.keywords && card.keywords.length > 0
+  const displayKeywords = (card.keywords || []).filter(k => k !== 'DEFENDER' && k !== 'SHIELD');
+
+  const keywordsPills = displayKeywords.length > 0
     ? `<div class="vintage-keywords-row">
-        ${card.keywords.map(k => {
-          const isDef = k === 'DEFENDER' || k === 'SHIELD';
-          return `<span class="vintage-keyword-tag ${isDef ? 'shield-tag' : ''}">${isDef ? '🛡️ SHIELD (CANNOT ATTACK)' : k}</span>`;
-        }).join('')}
+        ${displayKeywords.map(k => `<span class="vintage-keyword-tag">${k}</span>`).join('')}
        </div>`
     : '';
 
-  el.innerHTML = `
-    <!-- Gilded Corner Brackets -->
-    <div class="card-filigree tl">⚜</div>
-    <div class="card-filigree tr">⚜</div>
+  const upgradedBadge = card.isUpgraded
+    ? `<div class="ensorcelled-star-crest" title="Ensorcelled (+)">+UPG</div>`
+    : '';
 
-    <!-- Title Banner & Mana Seal -->
+  el.innerHTML = `
+    ${upgradedBadge}
+
     <div class="vintage-card-header">
-      <span class="vintage-card-title">${card.name}</span>
+      <span class="vintage-card-title ${card.isUpgraded ? 'gold-title' : ''}">${card.name}</span>
       <div class="vintage-mana-seal" title="Mana Cost: ${card.manaCost}">
         <span class="mana-value">${card.manaCost}</span>
       </div>
     </div>
 
-    <!-- Illustrated Artwork Window -->
     <div class="vintage-art-window">
       ${artSvgHtml}
     </div>
 
-    <!-- Type Ribbon Scroll -->
     <div class="vintage-type-ribbon">
       <span class="ribbon-text">${typeLabel}</span>
     </div>
 
-    <!-- Parchment Rules & Description Box -->
     <div class="vintage-card-textbox">
       ${keywordsPills}
       <div class="vintage-card-description">${card.description}</div>
     </div>
 
-    <!-- Power / Toughness Crest -->
     ${ptHtml}
   `;
 
@@ -164,66 +361,103 @@ function renderCardElement(
 
   container.appendChild(el);
 
-  if (options.showPrice && options.onPriceAction) {
+  if (options.showPrice && options.price !== undefined) {
     const buyBtn = document.createElement('button');
     buyBtn.className = 'btn-vintage-buy';
-    const canAfford = engine.playerHero.gold >= (options.price || 0);
+    const canAfford = engine.playerHero.gold >= options.price;
     buyBtn.disabled = !canAfford;
-    buyBtn.innerHTML = `<span>${options.priceActionLabel || 'Acquire'}</span> 🪙 ${options.price}`;
-    buyBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      options.onPriceAction!();
-    });
+    buyBtn.innerHTML = `<span>${options.priceActionLabel || 'Acquire'}</span> <span><img src="/icons/gold.png" class="mini-icon" alt="" /> ${options.price}</span>`;
+    if (options.onPriceAction) {
+      buyBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        options.onPriceAction!();
+      });
+    }
     container.appendChild(buyBtn);
   }
 
   return container;
 }
 
-// --- Creature Token Renderer ---
-function renderCreatureToken(creature: CreatureInstance, isEnemy: boolean): HTMLElement {
-  const token = document.createElement('div');
+// --- Creature Battlefield Token Renderer ---
+function renderCreatureToken(
+  creature: CreatureInstance,
+  isEnemy: boolean,
+  isNew: boolean,
+  justTapped: boolean
+): HTMLElement {
+  const cardData = getAllCardsList().find(card =>
+    (creature.key && card.key === creature.key) || card.name === creature.name
+  ) || {
+    id: creature.instanceId,
+    key: creature.key,
+    name: creature.name,
+    manaCost: 0,
+    type: 'CREATURE' as const,
+    rarity: 'COMMON' as const,
+    price: 0,
+    power: creature.basePower,
+    toughness: creature.maxToughness,
+    keywords: creature.keywords,
+    description: creature.keywords.join(', ') || 'A creature on the battlefield.',
+    artEmoji: creature.artEmoji,
+    imageUrl: creature.imageUrl
+  };
+  const rendered = renderCardElement(cardData);
+  const token = rendered.querySelector<HTMLElement>('.vintage-card')!;
+  token.remove();
   const isSelectedAttacker = engine.selectedAttacker?.instanceId === creature.instanceId;
   const isTapped = creature.isTapped;
-
-  // Shields / Defenders CANNOT attack, only protect
   const isShield = creature.keywords.includes('DEFENDER') || creature.keywords.includes('SHIELD') || creature.basePower === 0;
+  const isSick = !isEnemy && !isShield && !isTapped && !creature.canAttack && engine.phase === 'PLAYER_TURN';
   const canAttack = !isEnemy && !isShield && !isTapped && creature.canAttack && engine.phase === 'PLAYER_TURN';
+  const isFrozen = !!creature.isFrozen;
 
-  const isTargetable = isEnemy && (
+  const isTargetableEnemy = isEnemy && (
     engine.selectedAttacker !== null ||
-    (engine.selectedSpellToCast !== null && engine.selectedSpellToCast.spellTarget !== 'ENEMY_HERO')
+    (engine.selectedSpellToCast !== null && (engine.selectedSpellToCast.spellTarget === 'ENEMY_CREATURE' || engine.selectedSpellToCast.spellTarget === 'ANY'))
+  );
+  const isTargetableFriendly = !isEnemy && (
+    engine.selectedSpellToCast !== null && (engine.selectedSpellToCast.spellTarget === 'FRIENDLY_CREATURE' || engine.selectedSpellToCast.spellTarget === 'ANY')
   );
 
-  token.className = `creature-token vintage-token ${canAttack ? 'can-attack' : ''} ${isShield ? 'is-shield' : ''} ${isSelectedAttacker ? 'selected-attacker' : ''} ${isTapped ? 'tapped' : ''} ${isTargetable ? 'targetable' : ''}`;
+  const targetableClass = isTargetableEnemy ? 'targetable' : (isTargetableFriendly ? 'targetable-friendly' : '');
+  const animClass = `${isNew ? 'creature-enter' : ''} ${justTapped ? 'creature-lunging' : ''}`;
+  const sickClass = isSick ? 'summon-sick' : '';
+  const frozenClass = isFrozen ? 'is-frozen' : '';
+  token.className += ` creature-token vintage-token ${canAttack ? 'can-attack' : ''} ${isShield ? 'is-shield' : ''} ${isSelectedAttacker ? 'selected-attacker' : ''} ${isTapped ? 'tapped' : ''} ${sickClass} ${frozenClass} ${targetableClass} ${animClass}`;
+  token.classList.add('battlefield-card');
+  const statPlaque = token.querySelector<HTMLElement>('.vintage-pt-plaque');
+  if (statPlaque) {
+    statPlaque.innerHTML = `<img src="/icons/sword.png" class="plaque-icon" alt="" /> ${creature.power} <span class="plaque-divider">/</span> <img src="/icons/hp.png" class="plaque-icon" alt="" /> ${creature.currentToughness}`;
+  }
+  token.setAttribute('aria-label', `${cardData.name}. ${cardData.description} Current stats: ${creature.power} power, ${creature.currentToughness} toughness.`);
+  const stateTag = isFrozen
+    ? `<div class="token-state-pip frozen-pip" title="Frozen by Glacial Breath: misses next turn">FROZEN</div>`
+    : (isSick
+      ? `<div class="token-state-pip sick-pip" title="Summoning sickness: attacks next turn">RESTING</div>`
+      : (isShield ? `<div class="token-state-pip guard-pip" title="Defender Shield Guard">GUARD</div>` : ''));
 
-  const shieldTagHtml = isShield ? '<div class="shield-tag-badge">🛡️ SHIELD (Cannot Attack)</div>' : '';
-  const artSvgHtml = getCardArtSvg(creature.key || '', creature.name);
-
-  token.innerHTML = `
-    <div class="token-header">${creature.name}</div>
-    <div class="token-art-window">${artSvgHtml}</div>
-    <div class="token-keywords">${creature.keywords.filter(k => k !== 'DEFENDER' && k !== 'SHIELD').join(' • ') || 'Defender'}</div>
-    ${shieldTagHtml}
-    <div class="token-stats">${creature.power} / ${creature.currentToughness}</div>
-  `;
+  if (stateTag) token.insertAdjacentHTML('afterbegin', stateTag);
 
   token.addEventListener('click', (e) => {
     e.stopPropagation();
 
     if (!isEnemy) {
-      if (isShield) {
-        engine.log(`🛡️ ${creature.name} is a Shield guard! Shields cannot attack; they absorb blows to protect your Hero.`);
-        return;
-      }
-
-      if (engine.selectedSpellToCast && engine.selectedSpellToCast.spellTarget === 'FRIENDLY_CREATURE') {
+      if (engine.selectedSpellToCast && (engine.selectedSpellToCast.spellTarget === 'FRIENDLY_CREATURE' || engine.selectedSpellToCast.spellTarget === 'ANY')) {
         const spellIdx = engine.playerHand.indexOf(engine.selectedSpellToCast);
         if (spellIdx !== -1) {
           engine.playCardFromHand(spellIdx, creature.instanceId);
         }
         return;
       }
+
+      if (isShield) {
+        engine.log(`${creature.name} is a Shield Guard! Defenders intercept enemy blows to protect your Hero.`);
+        updateUI();
+        return;
+      }
+
       engine.selectCreatureToAttack(creature);
     } else {
       if (engine.selectedSpellToCast) {
@@ -231,9 +465,7 @@ function renderCreatureToken(creature: CreatureInstance, isEnemy: boolean): HTML
         if (spellIdx !== -1) {
           engine.playCardFromHand(spellIdx, creature.instanceId);
         }
-        return;
-      }
-      if (engine.selectedAttacker) {
+      } else if (engine.selectedAttacker) {
         engine.executeAttack(creature);
       }
     }
@@ -244,158 +476,605 @@ function renderCreatureToken(creature: CreatureInstance, isEnemy: boolean): HTML
 
 // --- Screen Switching & UI Refresh ---
 function updateUI() {
+  syncHeaderProfile();
+  document.body.classList.toggle('arena-active', engine.currentScreen === 'ARENA');
+
+  if (engine.currentScreen === 'ARENA') {
+    if (!wasArenaScreen || previousArenaPhase !== engine.phase) {
+      handIsStowed = engine.phase !== 'PLAYER_TURN';
+    }
+    wasArenaScreen = true;
+  } else {
+    wasArenaScreen = false;
+  }
+  previousArenaPhase = engine.phase;
+
   screenMainMenu.style.display = engine.currentScreen === 'MAIN_MENU' ? 'flex' : 'none';
+  screenClassSelect.style.display = engine.currentScreen === 'CLASS_SELECT' ? 'flex' : 'none';
+  screenMap.style.display = engine.currentScreen === 'MAP' ? 'flex' : 'none';
+  screenCampfire.style.display = engine.currentScreen === 'CAMPFIRE' ? 'flex' : 'none';
   screenArena.style.display = engine.currentScreen === 'ARENA' ? 'flex' : 'none';
   screenShop.style.display = engine.currentScreen === 'SHOP' ? 'flex' : 'none';
 
-  if (engine.currentScreen === 'ARENA') {
+  if (engine.currentScreen !== 'MAIN_MENU' && engine.currentScreen !== 'CLASS_SELECT') {
+    headerCenterStats.style.display = 'flex';
+    const roman = ['I', 'II', 'III', 'IV', 'V'][engine.currentFloorIndex] || `${engine.currentFloorIndex + 1}`;
+    globalFloorLabel.innerText = `Sanctum ${roman} / V`;
+    globalHpLabel.innerText = `${engine.playerHero.currentHp} / ${engine.playerHero.maxHp}`;
+    globalGoldLabel.innerText = `${engine.playerHero.gold}`;
+    globalDeckLabel.innerText = `${engine.masterDeck.length} Cards`;
+  } else {
+    headerCenterStats.style.display = 'none';
+  }
+
+  // Ensure outcome screen never collides with shrine modal
+  if (engine.phase === 'DEFEAT' || engine.phase === 'VICTORY') {
+    modalEvent.style.display = 'none';
+  }
+
+  if (engine.currentScreen === 'CLASS_SELECT') {
+    renderClassSelect();
+  } else if (engine.currentScreen === 'MAP') {
+    renderMap();
+  } else if (engine.currentScreen === 'CAMPFIRE') {
+    renderCampfire();
+  } else if (engine.currentScreen === 'ARENA') {
     renderArena();
   } else if (engine.currentScreen === 'SHOP') {
     renderShop();
   }
+
 }
 
-function renderArena() {
-  arenaFloorLabel.innerText = `Sanctum ${['I', 'II', 'III', 'IV', 'V'][engine.currentFloorIndex] || engine.currentFloorIndex + 1} / V`;
-  arenaGoldText.innerText = `${engine.playerHero.gold} Gold`;
-  playerGoldStatus.innerText = `${engine.playerHero.gold}`;
-  arenaDeckCount.innerText = `${engine.masterDeck.length}`;
+// --- Class Selection Renderer ---
+function renderClassSelect() {
+  classCardsContainer.innerHTML = '';
+  const themeClasses: Record<string, string> = {
+    aether_mage: 'class-theme-arcanist',
+    solar_paladin: 'class-theme-templar',
+    chaos_berserker: 'class-theme-berserker'
+  };
 
-  // Active Relics & Enchantments
+  HERO_CLASSES.forEach(heroClass => {
+    const card = document.createElement('div');
+    const themeCls = themeClasses[heroClass.id] || '';
+    card.className = `class-select-card ${themeCls}`;
+    card.innerHTML = `
+      <div class="class-banner-crest"></div>
+      <div class="class-avatar-frame">
+        <img src="${heroClass.avatarUrl || '/portraits/player_arcanist.png'}" alt="${heroClass.title}" class="class-avatar-portrait-img" />
+      </div>
+      <h2 class="class-title">${heroClass.title}</h2>
+      <h4 class="class-subtitle">${heroClass.name}</h4>
+      <p class="class-desc">${heroClass.description}</p>
+
+      <div class="class-passive-box">
+        <span class="passive-badge"><img src="/icons/mana.png" class="mini-icon" alt="" /> PASSIVE TRAIT</span>
+        <strong>${heroClass.passiveName}</strong>
+        <p>${heroClass.passiveDesc}</p>
+      </div>
+
+      <div class="class-stats-row">
+        <span><img src="/icons/hp.png" class="mini-icon" alt="" /> ${heroClass.startingHp} HP</span>
+        <span><img src="/icons/gold.png" class="mini-icon" alt="" /> ${heroClass.startingGold} Gold</span>
+        <span><img src="/icons/book.png" class="mini-icon" alt="" /> ${heroClass.starterDeckKeys.length} Cards</span>
+      </div>
+
+      <button class="btn-primary-action btn-class-select">Embark as ${heroClass.title}</button>
+    `;
+
+    card.querySelector('.btn-class-select')!.addEventListener('click', () => {
+      sound.playCoin();
+      outcomeRecordedForRun = false;
+      preloadCardArtwork(heroClass.starterDeckKeys);
+      engine.selectClass(heroClass.id);
+    });
+
+    classCardsContainer.appendChild(card);
+  });
+}
+
+// --- SVG Inked Map Connections Drawer ---
+function drawMapConnections() {
+  if (!mapPathsSvg || !mapNodesContainer) return;
+  const wrap = mapNodesContainer.parentElement;
+  if (!wrap) return;
+
+  const wrapRect = wrap.getBoundingClientRect();
+  if (wrapRect.width === 0 || wrapRect.height === 0) return;
+
+  mapPathsSvg.setAttribute('viewBox', `0 0 ${wrapRect.width} ${wrapRect.height}`);
+  mapPathsSvg.setAttribute('width', `${wrapRect.width}`);
+  mapPathsSvg.setAttribute('height', `${wrapRect.height}`);
+  mapPathsSvg.innerHTML = '';
+
+  const allNodes = engine.floorMap.steps.flat();
+  const nodeById = new Map(allNodes.map(n => [n.id, n]));
+
+  allNodes.forEach(node => {
+    const fromEl = lastMapNodeElements.get(node.id);
+    if (!fromEl) return;
+    const fromCircle = fromEl.querySelector('.map-node-icon') || fromEl;
+    const r1 = fromCircle.getBoundingClientRect();
+    const x1 = r1.left - wrapRect.left + r1.width / 2;
+    const y1 = r1.top - wrapRect.top + r1.height / 2;
+
+    node.nextNodes.forEach(nextId => {
+      const targetNode = nodeById.get(nextId);
+      const toEl = lastMapNodeElements.get(nextId);
+      if (!targetNode || !toEl) return;
+
+      const toCircle = toEl.querySelector('.map-node-icon') || toEl;
+      const r2 = toCircle.getBoundingClientRect();
+      const x2 = r2.left - wrapRect.left + r2.width / 2;
+      const y2 = r2.top - wrapRect.top + r2.height / 2;
+
+      const midY = (y1 + y2) / 2;
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', `M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`);
+
+      let cls = 'map-trail-dormant';
+      if (node.isCompleted && targetNode.isCompleted) {
+        cls = 'map-trail-completed';
+      } else if (node.isCompleted && targetNode.isAvailable) {
+        cls = 'map-trail-active';
+      } else if (node.isAvailable) {
+        cls = 'map-trail-preview';
+      }
+      path.setAttribute('class', cls);
+      mapPathsSvg.appendChild(path);
+    });
+  });
+}
+
+window.addEventListener('resize', () => {
+  if (engine.currentScreen === 'MAP') {
+    requestAnimationFrame(drawMapConnections);
+  }
+});
+
+// --- Spire Map Renderer ---
+function renderMap() {
+  const roman = ['I', 'II', 'III', 'IV', 'V'][engine.currentFloorIndex] || `${engine.currentFloorIndex + 1}`;
+  mapFloorLabel.innerText = `Sanctum ${roman} / V`;
+  mapSanctumNum.innerText = roman;
+  mapGoldText.innerText = `${engine.playerHero.gold} Gold`;
+  mapHpText.innerText = `${engine.playerHero.currentHp} / ${engine.playerHero.maxHp} HP`;
+  mapDeckCount.innerText = `${engine.masterDeck.length}`;
+
+  renderPassivesTray(mapPassivesTray, mapPassivesList);
+
+  mapNodesContainer.innerHTML = '';
+  lastMapNodeElements.clear();
+
+  const stepLabels = ['STEP I — GATE', 'STEP II — ASCENT', 'STEP III — SANCTUM APPROACH', 'SANCTUM APEX — ARCHON'];
+
+  for (let s = engine.floorMap.steps.length - 1; s >= 0; s--) {
+    const stepNodes = engine.floorMap.steps[s];
+    const stepRow = document.createElement('div');
+    stepRow.className = `map-step-row ${s === 3 ? 'boss-row' : ''}`;
+
+    const stepBadge = document.createElement('div');
+    stepBadge.className = 'map-step-badge';
+    stepBadge.innerText = stepLabels[s] || `Step ${s + 1}`;
+    stepRow.appendChild(stepBadge);
+
+    const nodesGrid = document.createElement('div');
+    nodesGrid.className = 'map-step-nodes';
+
+    stepNodes.forEach(node => {
+      const nodeEl = document.createElement('div');
+      const statusClass = node.isCompleted ? 'completed' : (node.isAvailable ? 'available' : 'locked');
+      nodeEl.className = `map-node-item ${statusClass} type-${node.type.toLowerCase()}`;
+      nodeEl.title = `${node.title} (${node.type})`;
+
+      const iconHtml = node.icon.startsWith('/')
+        ? `<img src="${node.icon}" alt="${node.title}" class="map-node-img" />`
+        : node.icon;
+
+      const statusLabel = node.isCompleted ? 'CLEARED' : (node.isAvailable ? 'ENTER' : 'SEALED');
+      const sealStamp = node.isCompleted ? `<span class="node-wax-stamp" title="Encounter Cleared">✓</span>` : '';
+
+      nodeEl.innerHTML = `
+        <div class="map-node-icon">${iconHtml}${sealStamp}</div>
+        <div class="map-node-name">${node.title}</div>
+        <div class="map-node-status">${statusLabel}</div>
+      `;
+
+      if (node.isAvailable && !node.isCompleted) {
+        nodeEl.addEventListener('click', () => {
+          sound.playDraw();
+          engine.selectMapNode(node);
+        });
+      }
+
+      lastMapNodeElements.set(node.id, nodeEl);
+      nodesGrid.appendChild(nodeEl);
+    });
+
+    stepRow.appendChild(nodesGrid);
+    mapNodesContainer.appendChild(stepRow);
+  }
+
+  requestAnimationFrame(drawMapConnections);
+}
+
+// --- Campfire Haven Renderer ---
+function renderCampfire() {
+  const healAmount = Math.round(engine.playerHero.maxHp * 0.35);
+  campfireHealPreview.innerText = `+${healAmount} HP`;
+
+  const hasUpgradeable = engine.masterDeck.some(c => !c.isUpgraded);
+  campfireBtnForge.disabled = !hasUpgradeable;
+  campfireBtnForge.innerText = hasUpgradeable ? 'Forge a Card (+)' : 'All Cards Ensorcelled';
+
+  campfireBtnRest.onclick = () => {
+    engine.campfireRest();
+  };
+
+  campfireBtnForge.onclick = () => {
+    if (hasUpgradeable) showDeckModal(false, true);
+  };
+}
+
+// --- Passives Tray Helper ---
+function renderPassivesTray(trayEl: HTMLElement, listEl: HTMLElement) {
   const passives = [...engine.activeArtifacts, ...engine.activeEnchantments];
   if (passives.length > 0) {
-    activePassivesTray.style.display = 'flex';
-    activePassivesList.innerHTML = '';
+    trayEl.style.display = 'flex';
+    listEl.innerHTML = '';
     passives.forEach(item => {
       const chip = document.createElement('div');
       chip.className = `passive-chip ${item.type.toLowerCase()}`;
-      chip.title = item.description;
-      chip.innerHTML = `<span>${item.artEmoji}</span> <strong>${item.name}</strong>`;
-      activePassivesList.appendChild(chip);
+      chip.title = `${item.name}: ${item.description}`;
+      const chipImg = item.imageUrl || '/icons/shield.png';
+      chip.innerHTML = `<img src="${chipImg}" class="chip-icon" alt="" /> <strong>${item.name}</strong>`;
+      listEl.appendChild(chip);
     });
   } else {
-    activePassivesTray.style.display = 'none';
+    trayEl.style.display = 'none';
+  }
+}
+
+// --- Combat Arena Renderer ---
+function renderArena() {
+  const stowedCount = engine.playerHand.length;
+  arenaGrandChamber?.classList.toggle('hand-stowed', handIsStowed);
+  arenaBottomDock.classList.toggle('hand-stowed', handIsStowed);
+  handStowedMessage.innerText = `Hand stowed · ${stowedCount} card${stowedCount === 1 ? '' : 's'}`;
+  btnToggleHand.innerText = handIsStowed ? `Show Hand (${stowedCount})` : 'Stow Hand';
+  btnToggleHand.setAttribute('aria-expanded', String(!handIsStowed));
+  btnToggleHand.title = handIsStowed
+    ? 'Bring your hand back from the side deck'
+    : 'Stow your hand to see the full battlefield';
+
+  const roman = ['I', 'II', 'III', 'IV', 'V'][engine.currentFloorIndex] || `${engine.currentFloorIndex + 1}`;
+  arenaFloorLabel.innerText = `Sanctum ${roman} / V`;
+  arenaGoldText.innerText = `${engine.playerHero.gold} Gold`;
+  playerGoldStatus.innerText = `${engine.playerHero.gold}`;
+  arenaDeckCount.innerText = `${engine.masterDeck.length}`;
+  if (arenaLibraryCount) arenaLibraryCount.innerText = `${engine.playerLibrary.length}`;
+  if (arenaGraveyardCount) arenaGraveyardCount.innerText = `${engine.playerGraveyard.length}`;
+
+  const encounterKey = `${engine.currentFloorIndex}_${engine.enemyHero.name}`;
+  if (encounterKey !== prevEncounterKey) {
+    prevEncounterKey = encounterKey;
+    prevTurnNumber = engine.turn;
+    prevCombatPhase = engine.phase;
+    prevPlayerBoardIds.clear();
+    prevEnemyBoardIds.clear();
+    prevTappedIds.clear();
+    showTurnBanner(`SANCTUM ${roman} — BATTLE START`, 'start');
+  } else if (engine.phase !== prevCombatPhase || engine.turn !== prevTurnNumber) {
+    prevCombatPhase = engine.phase;
+    prevTurnNumber = engine.turn;
+    if (engine.phase === 'PLAYER_TURN') {
+      showTurnBanner(`TURN ${engine.turn} — YOUR MOVE`, 'player');
+    } else if (engine.phase === 'ENEMY_TURN') {
+      showTurnBanner(`ADVERSARY ACTS...`, 'enemy');
+    }
   }
 
-  // Enemy Hero
+  renderPassivesTray(activePassivesTray, activePassivesList);
+
   enemyName.innerText = engine.enemyHero.name;
-  enemyAvatar.innerText = engine.enemyHero.avatarEmoji;
+  const enemyImg = getEnemyPortraitUrl(engine.enemyHero);
+  enemyAvatar.innerHTML = `<img src="${enemyImg}" alt="${engine.enemyHero.name}" class="avatar-portrait-img" />`;
   const enemyPct = Math.max(0, (engine.enemyHero.currentHp / engine.enemyHero.maxHp) * 100);
   enemyHpFill.style.width = `${enemyPct}%`;
-  enemyHpText.innerText = `${engine.enemyHero.currentHp} / ${engine.enemyHero.maxHp} HP`;
+  enemyHpText.innerHTML = `<img src="/icons/hp.png" class="mini-icon" alt="" /> ${engine.enemyHero.currentHp} / ${engine.enemyHero.maxHp} HP`;
+  if (enemyRoleLabel) {
+    const nodeType = engine.currentMapNode?.type;
+    enemyRoleLabel.innerText = nodeType === 'BOSS' ? 'Sanctum Archon' : (nodeType === 'ELITE' ? 'Elite Champion' : 'Spire Adversary');
+  }
 
-  // Highlight enemy hero as target
+  if (engine.enemyHero.shield > 0) {
+    enemyShieldBadge.style.display = 'inline-flex';
+    enemyShieldText.innerText = `${engine.enemyHero.shield}`;
+  } else {
+    enemyShieldBadge.style.display = 'none';
+  }
+
+  enemyEnrageBadge.style.display = engine.enemyHero.isEnraged ? 'inline-block' : 'none';
+
   const hasTaunt = engine.enemyBoard.some(c => c.keywords.includes('TAUNT') || c.keywords.includes('DEFENDER'));
-  const attackerCanHitHero = engine.selectedAttacker && (!hasTaunt || engine.selectedAttacker.keywords.includes('FLYING'));
+  const attackerBypass = engine.selectedAttacker && (engine.selectedAttacker.keywords.includes('FLYING') || !!engine.selectedAttacker.canBypassTaunt);
+  const attackerCanHitHero = engine.selectedAttacker && (!hasTaunt || attackerBypass);
   const spellCanHitHero = engine.selectedSpellToCast && (engine.selectedSpellToCast.spellTarget === 'ANY' || engine.selectedSpellToCast.spellTarget === 'ENEMY_HERO');
+  const spellCanTargetFriendly = engine.selectedSpellToCast && (engine.selectedSpellToCast.spellTarget === 'FRIENDLY_CREATURE' || engine.selectedSpellToCast.spellTarget === 'ANY');
 
   if (attackerCanHitHero || spellCanHitHero) {
     enemyAvatar.classList.add('targetable');
+    if (enemyHeroBanner) enemyHeroBanner.classList.add('targetable-banner');
   } else {
     enemyAvatar.classList.remove('targetable');
+    if (enemyHeroBanner) enemyHeroBanner.classList.remove('targetable-banner');
   }
 
-  // Player Hero
+  if (spellCanTargetFriendly) {
+    playerAvatar.classList.add('targetable-friendly');
+  } else {
+    playerAvatar.classList.remove('targetable-friendly');
+  }
+
   playerName.innerText = engine.playerHero.name;
-  playerAvatar.innerText = engine.playerHero.avatarEmoji;
+  const playerImg = engine.playerHero.avatarUrl || auth.getCurrentUser().avatar || '/portraits/player_arcanist.png';
+  playerAvatar.innerHTML = `<img src="${playerImg}" alt="${engine.playerHero.name}" class="avatar-portrait-img" />`;
   const playerPct = Math.max(0, (engine.playerHero.currentHp / engine.playerHero.maxHp) * 100);
   playerHpFill.style.width = `${playerPct}%`;
-  playerHpText.innerText = `${engine.playerHero.currentHp} / ${engine.playerHero.maxHp} HP`;
+  playerHpText.innerHTML = `<img src="/icons/hp.png" class="mini-icon" alt="" /> ${engine.playerHero.currentHp} / ${engine.playerHero.maxHp} HP`;
 
-  // Shield Badge
   if (engine.playerHero.shield > 0) {
     playerShieldBadge.style.display = 'flex';
-    playerShieldText.innerText = `${engine.playerHero.shield} Block`;
+    playerShieldText.innerText = `${engine.playerHero.shield}`;
   } else {
     playerShieldBadge.style.display = 'none';
   }
 
-  playerManaText.innerText = `${engine.playerHero.mana} / ${engine.playerHero.maxMana} Mana`;
+  const orbsHtml = '<span class="mana-orb full"></span>'.repeat(Math.min(engine.playerHero.mana, 8)) +
+                   '<span class="mana-orb empty"></span>'.repeat(Math.max(0, Math.min(engine.playerHero.maxMana, 8) - engine.playerHero.mana));
+  playerManaText.innerHTML = `<span class="mana-crystal-orbs">${orbsHtml}</span> <span>${engine.playerHero.mana} / ${engine.playerHero.maxMana}</span>`;
 
-  // Channel Mana Button
-  btnChannelMana.innerText = engine.channeledThisTurn ? '⚡ Channel Mana (10 🪙)' : '⚡ Channel Mana (Free)';
-  btnChannelMana.disabled = engine.phase !== 'PLAYER_TURN' || (engine.channeledThisTurn && engine.playerHero.gold < 10);
+  btnChannelMana.disabled = engine.phase !== 'PLAYER_TURN';
+  btnEndTurn.disabled = engine.phase !== 'PLAYER_TURN';
 
-  // Enemy Battlefield
-  enemyBattlefield.querySelectorAll('.creature-token').forEach(el => el.remove());
+  if (!engine.channeledThisTurn) {
+    btnChannelMana.innerHTML = `<img src="/icons/mana.png" class="mini-icon" alt="" /> Channel (+1)`;
+    btnChannelMana.title = 'Gain +1 Mana free once this turn!';
+  } else {
+    btnChannelMana.innerHTML = `<img src="/icons/gold.png" class="mini-icon" alt="" /> Transmute (10G)`;
+    btnChannelMana.title = 'Transmute 10 Gold Coins into +2 Mana!';
+  }
+
+  if (combatTargetHint) {
+    if (engine.selectedAttacker) {
+      const a = engine.selectedAttacker;
+      combatTargetHint.style.display = 'block';
+      combatTargetHint.className = 'combat-target-hint hint-attack';
+      combatTargetHint.innerText = hasTaunt && !attackerBypass
+        ? `STRIKING WITH ${a.name.toUpperCase()} (${a.power}/${a.currentToughness}) — Guard blocking Hero! Click a highlighted enemy unit. [Esc/Right-Click cancel]`
+        : `STRIKING WITH ${a.name.toUpperCase()} (${a.power}/${a.currentToughness}) — Click an enemy unit or the Adversary Portrait above! [Esc/Right-Click cancel]`;
+    } else if (engine.selectedSpellToCast) {
+      combatTargetHint.style.display = 'block';
+      combatTargetHint.className = 'combat-target-hint hint-spell';
+      combatTargetHint.innerText = `CASTING ${engine.selectedSpellToCast.name.toUpperCase()} — Click a glowing target! [Esc/Right-Click cancel]`;
+    } else if (engine.phase === 'ENEMY_TURN') {
+      combatTargetHint.style.display = 'block';
+      combatTargetHint.className = 'combat-target-hint hint-enemy';
+      combatTargetHint.innerText = `${engine.enemyHero.name} is acting...`;
+    } else {
+      combatTargetHint.style.display = 'none';
+    }
+  }
+
+  logText.innerHTML = engine.logs.slice(0, 2).map(m => `<div>${m}</div>`).join('') || 'Play creatures, cast spells, and end turn.';
+
+  const nextEnemyIds = new Set<string>();
+  const nextPlayerIds = new Set<string>();
+  const nextTappedIds = new Set<string>();
+
+  enemyBattlefield.innerHTML = '';
   engine.enemyBoard.forEach(c => {
-    enemyBattlefield.appendChild(renderCreatureToken(c, true));
+    nextEnemyIds.add(c.instanceId);
+    if (c.isTapped) nextTappedIds.add(c.instanceId);
+    const isNew = !prevEnemyBoardIds.has(c.instanceId);
+    const justTapped = c.isTapped && !prevTappedIds.has(c.instanceId);
+    enemyBattlefield.appendChild(renderCreatureToken(c, true, isNew, justTapped));
   });
 
-  // Player Battlefield
-  playerBattlefield.querySelectorAll('.creature-token').forEach(el => el.remove());
+  playerBattlefield.innerHTML = '';
   engine.playerBoard.forEach(c => {
-    playerBattlefield.appendChild(renderCreatureToken(c, false));
+    nextPlayerIds.add(c.instanceId);
+    if (c.isTapped) nextTappedIds.add(c.instanceId);
+    const isNew = !prevPlayerBoardIds.has(c.instanceId);
+    const justTapped = c.isTapped && !prevTappedIds.has(c.instanceId);
+    playerBattlefield.appendChild(renderCreatureToken(c, false, isNew, justTapped));
   });
 
-  // Player Hand
+  prevEnemyBoardIds = nextEnemyIds;
+  prevPlayerBoardIds = nextPlayerIds;
+  prevTappedIds = nextTappedIds;
+
   playerHand.innerHTML = '';
-  engine.playerHand.forEach((card, index) => {
+  const handCount = engine.playerHand.length;
+  engine.playerHand.forEach((card, idx) => {
     const canCast = engine.phase === 'PLAYER_TURN' && engine.playerHero.mana >= card.manaCost;
+    const isSelected = engine.selectedSpellToCast === card;
     const cardEl = renderCardElement(card, {
       canCast,
+      isSelected,
       onClick: () => {
-        if (canCast) {
-          engine.playCardFromHand(index);
+        if (!canCast) {
+          engine.log(`Requires ${card.manaCost} Mana! Channel energy or end turn.`);
+          updateUI();
+          return;
         }
+        engine.playCardFromHand(idx);
       }
     });
+
+    if (handCount > 1) {
+      const defaultTransform = isSelected
+        ? 'translateY(-8px) scale(1.03)'
+        : 'none';
+
+      cardEl.style.transform = defaultTransform;
+      cardEl.style.zIndex = `${idx + 1}`;
+      cardEl.dataset.defaultTransform = defaultTransform;
+      cardEl.dataset.defaultZIndex = `${idx + 1}`;
+
+      cardEl.addEventListener('mouseenter', () => {
+        if (engine.selectedSpellToCast !== card) {
+          cardEl.style.transform = 'translateY(-8px) scale(1.03)';
+          cardEl.style.zIndex = '90';
+        }
+      });
+      cardEl.addEventListener('mouseleave', () => {
+        if (engine.selectedSpellToCast !== card) {
+          cardEl.style.transform = cardEl.dataset.defaultTransform || '';
+          cardEl.style.zIndex = cardEl.dataset.defaultZIndex || `${idx + 1}`;
+        }
+      });
+    }
+
     playerHand.appendChild(cardEl);
   });
 
-  // Combat Log & End Turn button
-  logText.innerText = engine.logs[0] || 'Ready for combat.';
-  btnEndTurn.disabled = engine.phase !== 'PLAYER_TURN';
-
-  // Game End Modals
-  if (engine.phase === 'VICTORY') {
+  if (engine.phase === 'VICTORY' && !outcomeRecordedForRun) {
+    outcomeRecordedForRun = true;
     showVictoryModal();
-  } else if (engine.phase === 'DEFEAT') {
+  } else if (engine.phase === 'DEFEAT' && !outcomeRecordedForRun) {
+    outcomeRecordedForRun = true;
     showDefeatModal();
   }
 }
 
+// --- Shop Renderer ---
 function renderShop() {
   shopGoldText.innerText = `${engine.playerHero.gold} Gold`;
   shopDeckCount.innerText = `${engine.masterDeck.length}`;
 
-  // Update Merchant Services
-  serviceBtnMana.disabled = engine.playerHero.gold < 40;
+  shopCardsGrid.innerHTML = '';
+  engine.shopStock.forEach(card => {
+    const cardEl = renderCardElement(card, {
+      showPrice: true,
+      price: card.price,
+      priceActionLabel: 'Acquire',
+      onPriceAction: () => {
+        engine.buyCardFromShop(card.id);
+      }
+    });
+    shopCardsGrid.appendChild(cardEl);
+  });
+
   serviceBtnPurge.disabled = engine.playerHero.gold < 40 || engine.masterDeck.length <= 5;
+  serviceBtnMana.disabled = engine.playerHero.gold < 40;
   serviceBtnHeal.disabled = engine.playerHero.gold < 25 || engine.playerHero.currentHp >= engine.playerHero.maxHp;
   serviceBtnMaxHp.disabled = engine.playerHero.gold < 45;
   shopBtnReroll.disabled = engine.playerHero.gold < 15;
+}
 
-  // Render Cards For Sale
-  shopCardsGrid.innerHTML = '';
-  if (engine.shopStock.length === 0) {
-    shopCardsGrid.innerHTML = '<p style="color: #94a3b8; font-style: italic; font-family: serif;">All arcane wares have been purchased! Restock or ascend.</p>';
-  } else {
-    engine.shopStock.forEach(card => {
-      const cardEl = renderCardElement(card, {
-        showPrice: true,
-        price: card.price,
-        priceActionLabel: 'Acquire',
-        onPriceAction: () => {
-          engine.buyCardFromShop(card.id);
-        }
-      });
-      shopCardsGrid.appendChild(cardEl);
-    });
+// --- Staggered Floating Combat FX ---
+let floatingStackCounter = 0;
+function showFloatingEffect(type: 'damage' | 'heal' | 'shield' | 'combo', text: string, target: 'player' | 'enemy') {
+  const el = document.createElement('div');
+  el.className = `floating-fx fx-${type}`;
+  el.innerText = text;
+
+  const targetEl = target === 'player' ? playerAvatar : enemyAvatar;
+  const targetBanner = target === 'player' ? playerHeroBanner : enemyHeroBanner;
+  const rect = targetEl.getBoundingClientRect();
+
+  const slot = floatingStackCounter % 3;
+  floatingStackCounter += 1;
+  const xOffsets = target === 'player' ? [68, 112, 34] : [48, 108, -6];
+
+  const clampedX = Math.max(98, Math.min(window.innerWidth - 110, rect.left + rect.width / 2 + xOffsets[slot]));
+  const rawY = target === 'player'
+    ? rect.top - 12 - slot * 22
+    : Math.max(154, rect.bottom + 10 + slot * 20);
+  const clampedY = Math.max(106, Math.min(window.innerHeight - 30, rawY));
+
+  el.style.left = `${clampedX}px`;
+  el.style.top = `${clampedY}px`;
+  floatingLayer.appendChild(el);
+  window.setTimeout(() => el.remove(), 1250);
+
+  if (type === 'damage') {
+    triggerTransientClass(targetBanner, 'rostrum-hit', 420);
+    if (target === 'player') {
+      triggerTransientClass(arenaGrandChamber, 'arena-shake', 380);
+    } else {
+      const slash = document.createElement('div');
+      slash.className = 'fx-slash-burst';
+      slash.style.left = `${rect.left + rect.width / 2 - 36}px`;
+      slash.style.top = `${rect.top + rect.height / 2 - 36}px`;
+      floatingLayer.appendChild(slash);
+      window.setTimeout(() => slash.remove(), 420);
+    }
+  } else if (type === 'shield') {
+    triggerTransientClass(targetBanner, 'rostrum-shield-pulse', 450);
+  } else if (type === 'heal') {
+    triggerTransientClass(targetBanner, 'rostrum-heal-pulse', 450);
   }
 }
 
-// --- Modals ---
+engine.onFloatingEffect = (type, text, target) => {
+  showFloatingEffect(type, text, target);
+};
+
+// --- Shrine Event Modal Handler ---
+engine.onTriggerEvent = (event) => {
+  modalEvent.style.display = 'flex';
+  if (eventIcon instanceof HTMLImageElement) {
+    eventIcon.src = '/icons/node_event.png';
+  }
+  eventTitle.innerText = event.title;
+  eventNarration.innerText = event.narration;
+  eventResultBox.style.display = 'none';
+  eventChoicesContainer.style.display = 'flex';
+  eventChoicesContainer.innerHTML = '';
+
+  event.choices.forEach(choice => {
+    const btn = document.createElement('button');
+    btn.className = 'event-choice-btn';
+    const isBlocked = choice.condition ? !choice.condition(engine) : false;
+    btn.disabled = isBlocked;
+
+    btn.innerHTML = `
+      <div class="choice-label">${choice.label}</div>
+      <div class="choice-desc">${choice.description}</div>
+    `;
+
+    btn.onclick = () => {
+      const outcome = choice.effect(engine);
+      eventChoicesContainer.style.display = 'none';
+      eventResultBox.style.display = 'flex';
+      eventResultText.innerText = outcome;
+      updateUI();
+    };
+
+    eventChoicesContainer.appendChild(btn);
+  });
+};
+
+eventBtnContinue.onclick = () => {
+  sound.playDraw();
+  modalEvent.style.display = 'none';
+  engine.setScreen('MAP');
+};
+
+// --- Modal Helper ---
 function openModal(title: string, subtitle: string, renderContent: (container: HTMLElement) => void, onOk?: () => void) {
-  modalOverlay.style.display = 'flex';
   modalTitle.innerText = title;
   modalSubtitle.innerText = subtitle;
   modalTabs.style.display = 'none';
   modalBody.innerHTML = '';
+  modalOverlay.style.display = 'flex';
+
   renderContent(modalBody);
 
-  modalBtnAction.style.display = 'inline-block';
-  modalBtnAction.innerText = 'Close Grimoire';
+  modalBtnAction.innerText = 'OK';
   modalBtnAction.onclick = () => {
     if (onOk) onOk();
     closeModal();
@@ -407,12 +1086,19 @@ function closeModal() {
 }
 
 modalCloseBtn.addEventListener('click', closeModal);
+modalOverlay.addEventListener('click', (e) => {
+  if (e.target === modalOverlay) closeModal();
+});
+modalAuth.addEventListener('click', (e) => {
+  if (e.target === modalAuth) closeAuthModal();
+});
 
 // --- Card Codex Modal ---
 function showCardCodexModal() {
+  preloadCardArtwork();
   modalOverlay.style.display = 'flex';
-  modalTitle.innerText = '📜 Archive of Arcane Cards & Arts';
-  modalSubtitle.innerText = 'Examine all illustrated cards, their mana costs, and keywords:';
+  modalTitle.innerText = 'Archive of Arcane Cards & Arts';
+  modalSubtitle.innerText = 'Examine all 49 illustrated cards, their mana costs, and tactical keywords:';
   modalTabs.style.display = 'flex';
   modalBtnAction.innerText = 'Close Archive';
   modalBtnAction.onclick = closeModal;
@@ -421,21 +1107,28 @@ function showCardCodexModal() {
 
   function renderCategory(filter: string) {
     modalBody.innerHTML = '';
-    const filtered = filter === 'ALL' ? allCards : allCards.filter(c => c.type === filter);
+    const grid = document.createElement('div');
+    grid.className = 'modal-cards-grid';
+    const filtered = filter === 'ALL'
+      ? allCards
+      : (filter === 'ARTIFACT'
+        ? allCards.filter(c => c.type === 'ARTIFACT' || c.type === 'ENCHANTMENT')
+        : allCards.filter(c => c.type === filter));
     filtered.forEach(card => {
       const el = renderCardElement(card);
-      modalBody.appendChild(el);
+      grid.appendChild(el);
     });
+    modalBody.appendChild(grid);
   }
 
   const tabs = modalTabs.querySelectorAll('.modal-tab-btn');
   tabs.forEach(tab => {
-    tab.addEventListener('click', () => {
+    (tab as HTMLElement).onclick = () => {
       tabs.forEach(t => t.classList.remove('active'));
       tab.classList.add('active');
       const filter = tab.getAttribute('data-filter') || 'ALL';
       renderCategory(filter);
-    });
+    };
   });
 
   tabs.forEach(t => t.classList.remove('active'));
@@ -443,63 +1136,123 @@ function showCardCodexModal() {
   renderCategory('ALL');
 }
 
-// --- Deck Viewer & Purge Modal ---
-function showDeckModal(isPurgeMode: boolean = false) {
-  const subtitle = isPurgeMode
-    ? 'Select 1 card to permanently burn from your grimoire for 🪙 40:'
-    : `Total Inscriptions: ${engine.masterDeck.length} Cards | Hero HP: ${engine.playerHero.currentHp}/${engine.playerHero.maxHp}`;
+// --- Deck Viewer, Purge & Forge Modal ---
+function showDeckModal(isPurgeMode: boolean = false, isForgeMode: boolean = false) {
+  let title = 'Current Grimoire Spellbook';
+  let subtitle = `Total Cards: ${engine.masterDeck.length} | Hero HP: ${engine.playerHero.currentHp}/${engine.playerHero.maxHp}`;
 
-  openModal(
-    isPurgeMode ? '🔥 Purge Card from Grimoire' : '🎴 Current Grimoire Deck',
-    subtitle,
-    (container) => {
-      engine.masterDeck.forEach((card, index) => {
-        const el = renderCardElement(card, {
-          isPurgeMode,
-          onClick: () => {
-            if (isPurgeMode) {
-              if (confirm(`Burn [${card.name}] for 🪙 40?`)) {
-                const success = engine.purgeCardFromDeck(index, 40);
-                if (success) {
-                  closeModal();
-                }
+  if (isPurgeMode) {
+    title = 'Purge Card from Grimoire';
+    subtitle = 'Select 1 card to permanently burn from your grimoire for 40 Gold:';
+  } else if (isForgeMode) {
+    title = 'Sacred Campfire Forge';
+    subtitle = 'Select 1 card to permanently forge into its Ensorcelled (+) form:';
+  }
+
+  openModal(title, subtitle, (container) => {
+    const grid = document.createElement('div');
+    grid.className = 'modal-cards-grid';
+    engine.masterDeck.forEach((card) => {
+      const el = renderCardElement(card, {
+        isPurgeMode,
+        isForgeMode: isForgeMode && !card.isUpgraded,
+        onClick: () => {
+          if (isPurgeMode) {
+            showConfirmDialog({
+              title: 'Purge Card',
+              message: `Permanently burn [${card.name}] from your Grimoire for 40 Gold?`,
+              okLabel: 'Burn Card',
+              onConfirm: () => {
+                if (engine.purgeCardFromDeck(card.id, 40)) closeModal();
               }
+            });
+          } else if (isForgeMode) {
+            if (card.isUpgraded) {
+              showConfirmDialog({
+                title: 'Already Ensorcelled',
+                message: `[${card.name}] is already forged to (+) rank.`,
+                okLabel: 'OK',
+                cancelLabel: null,
+                onConfirm: () => {}
+              });
+              return;
             }
+            showConfirmDialog({
+              title: 'Forge Card (+)',
+              message: `Forge [${card.name}] into its upgraded (+) version?`,
+              okLabel: 'Forge (+)',
+              onConfirm: () => {
+                engine.campfireForge(card.id);
+                closeModal();
+              }
+            });
           }
-        });
-        container.appendChild(el);
+        }
       });
-    }
-  );
+      grid.appendChild(el);
+    });
+    container.appendChild(grid);
+  });
 }
 
 // --- How To Play Modal ---
 function showHowToPlayModal() {
   openModal(
-    '📖 Grimoire of Laws & Combat',
-    'Ancient tenets and strategic guidance for ascending the Spire:',
+    'Grimoire of Laws & Tactical Guide',
+    'Rules and mechanics for ascending the Spire:',
     (container) => {
       container.innerHTML = `
-        <div class="guide-content vintage-guide-content">
-          <div class="guide-section">
-            <h3>🧙‍♂️ I. The Mana Curve & Leyline Channeling</h3>
-            <p>• Every card commands a distinct Mana cost (0 to 8 Mana).<br/>
-            • <strong>⚡ Channel Mana:</strong> Draw ambient energy for <strong>+1 Mana FREE</strong> once each turn, or channel 10 Gold for +2 Mana!<br/>
-            • <strong>Mana Crystals & Aether Surges:</strong> Play instant 0-cost mana cards for tactical burst.<br/>
-            • <strong>Arcane Core:</strong> Purchase Arcane Mana Cores at the Merchant to expand your starting Max Mana permanently.</p>
+        <div class="vintage-guide-cards-grid">
+          <div class="guide-rule-card">
+            <div class="guide-card-header">
+              <img src="/icons/node_boss.png" class="guide-card-icon" alt="" />
+              <h4>I. Sanctum Pathfinding</h4>
+            </div>
+            <ul class="guide-rule-list">
+              <li><span class="rule-tag skirmish">Skirmish</span> Defeat spire minions for gold spoils and card draft picks.</li>
+              <li><span class="rule-tag elite">Elite Champion</span> Tough foes guarding legendary relics and big bounties.</li>
+              <li><span class="rule-tag haven">Campfire Haven</span> Rest for 35% Max HP, or permanently Forge a card (+).</li>
+              <li><span class="rule-tag shrine">Mystic Shrine</span> Occult narrative encounters offering blessings or gambles.</li>
+              <li><span class="rule-tag merchant">Grimvald's Bazaar</span> Buy cards, boost mana/HP, or purge weak draws.</li>
+              <li><span class="rule-tag boss">Sanctum Apex</span> Defeat the Floor Archon to advance to the next Sanctum.</li>
+            </ul>
           </div>
-          <div class="guide-section">
-            <h3>🛡️ II. Shields & Walls (Protection Only)</h3>
-            <p>• <strong>Shield Guards & Walls:</strong> <em>Iron Shieldbearer</em>, <em>Stone Bulwark</em>, and <em>Ancient Treant Wall</em> <strong>CANNOT attack</strong>! Their sacred role is to guard your Hero. Adversaries must break your shields before harming your life force.<br/>
-            • <strong>Shield Spells:</strong> Cast <em>Iron Shield</em> or <em>Tower Aegis</em> to summon instant Block barriers directly on your Hero.</p>
+
+          <div class="guide-rule-card">
+            <div class="guide-card-header">
+              <img src="/icons/sword.png" class="guide-card-icon" alt="" />
+              <h4>II. Planeswalker Classes</h4>
+            </div>
+            <ul class="guide-rule-list">
+              <li><strong>Aether Arcanist:</strong> Gains +1 Shield per spell. Every 3rd spell in a turn deals 3 direct damage!</li>
+              <li><strong>Solar Templar:</strong> Starts battle with 8 Shield. Healing in combat adds +2 bonus Shield.</li>
+              <li><strong>Chaos Berserker:</strong> Newly summoned units gain +1 Power on their first turn. Kills heal +2 HP.</li>
+            </ul>
           </div>
-          <div class="guide-section">
-            <h3>⚔️ III. Warriors & Battlefield Clash</h3>
-            <p>Summoned creatures suffer summoning sickness unless endowed with <strong>Haste</strong>. Attacking tilts the creature until next turn. <strong>Flying</strong> creatures soar over grounded shields!</p>
+
+          <div class="guide-rule-card">
+            <div class="guide-card-header">
+              <img src="/icons/shield.png" class="guide-card-icon" alt="" />
+              <h4>III. Combat &amp; Keywords</h4>
+            </div>
+            <ul class="guide-rule-list">
+              <li><strong>Mana Flow:</strong> Max Mana rises every turn. Use Channel (+1 free) or Transmute (10G for +2) for bursts.</li>
+              <li><strong>Taunt Guards:</strong> Must be slain before non-Flying units can hit the enemy Sovereign.</li>
+              <li><strong>Flying &amp; Void Shift:</strong> Flies over ground blockers to strike the enemy Sovereign directly.</li>
+              <li><strong>Haste / Deathtouch / Lifelink:</strong> Attack turn 1 / Kill in 1 hit / Heal Hero on hit.</li>
+            </ul>
           </div>
-          <div class="guide-section">
-            <h3>🪙 IV. The Merchant Bazaar & Card Arts</h3>
-            <p>Triumph over floor guardians to earn Gold. Spend gold in Grimvald's Emporium to acquire new illustrated cards, purge weak spells, or bolster your vitality.</p>
+
+          <div class="guide-rule-card">
+            <div class="guide-card-header">
+              <img src="/icons/mana.png" class="guide-card-icon" alt="" />
+              <h4>IV. Forging &amp; Deck Thinning</h4>
+            </div>
+            <ul class="guide-rule-list">
+              <li><strong>Ensorcelled (+):</strong> Campfire forging raises creature +2/+2 and upgrades spell values/costs.</li>
+              <li><strong>Deck Thinning:</strong> Burning weak cards at the Bazaar helps you draw your strongest threats every hand.</li>
+              <li><strong>Adversary Intents:</strong> Read the Next Intent bar to know whether to raise Shields or push lethal!</li>
+            </ul>
           </div>
         </div>
       `;
@@ -507,16 +1260,353 @@ function showHowToPlayModal() {
   );
 }
 
+// --- Player Profile & Auth Modal Controller ---
+let currentAuthTab: 'profile' | 'switch' | 'leaderboard' = 'profile';
+
+function syncHeaderProfile() {
+  const user = auth.getCurrentUser();
+  if (headerPlayerAvatar) headerPlayerAvatar.src = user.avatar;
+  if (headerPlayerName) headerPlayerName.innerText = user.username;
+  if (headerPlayerScore) headerPlayerScore.innerHTML = `<img src="/icons/gold.png" class="mini-icon" alt="" /> Best: ${user.highScore}`;
+  if (menuUserDisplay) menuUserDisplay.innerText = user.username;
+  const menuAvatar = document.getElementById('menu-user-avatar') as HTMLImageElement;
+  if (menuAvatar) menuAvatar.src = user.avatar;
+}
+
+function openAuthModal(tab: 'profile' | 'switch' | 'leaderboard' = 'profile') {
+  currentAuthTab = tab;
+  modalAuth.style.display = 'flex';
+  renderAuthModalContent();
+}
+
+function closeAuthModal() {
+  modalAuth.style.display = 'none';
+}
+
+function renderAuthModalContent() {
+  const user = auth.getCurrentUser();
+  [authTabProfile, authTabSwitch, authTabLeaderboard].forEach(t => t.classList.remove('active'));
+
+  if (currentAuthTab === 'profile') {
+    authTabProfile.classList.add('active');
+    authModalTitle.innerText = `${user.username}'s Career & Achievements`;
+
+    const runsHtml = user.runHistory.length === 0
+      ? '<p class="empty-hint">No past runs recorded yet. Ascend the Spire to forge your legend!</p>'
+      : `
+        <table class="runs-history-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Class</th>
+              <th>Sanctum</th>
+              <th>Outcome</th>
+              <th>Deck</th>
+              <th>Score</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${user.runHistory.map(r => `
+              <tr class="${r.outcome.toLowerCase()}">
+                <td>${r.timestamp.split(',')[0]}</td>
+                <td>${r.heroClass}</td>
+                <td>Sanctum ${r.floorReached}</td>
+                <td><span class="outcome-pill ${r.outcome.toLowerCase()}">${r.outcome}</span></td>
+                <td>${r.deckSize} cards</td>
+                <td><strong>${r.score} pts</strong></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+
+    authModalContent.innerHTML = `
+      <div class="user-hero-card">
+        <img src="${user.avatar}" alt="${user.username}" class="user-avatar-large" />
+        <div class="user-identity">
+          <h3>${user.username}</h3>
+          <p class="joined-date">Initiated into the Order: ${user.joinedDate}</p>
+          <button id="btn-edit-username" class="btn-text-link">Rename Planeswalker</button>
+        </div>
+      </div>
+
+      <div class="career-stats-grid">
+        <div class="career-stat-card">
+          <span class="stat-number">${user.highScore}</span>
+          <span class="stat-title"><img src="/icons/node_boss.png" class="mini-icon" alt="" /> High Score</span>
+        </div>
+        <div class="career-stat-card">
+          <span class="stat-number">Sanctum ${user.highestFloor}</span>
+          <span class="stat-title"><img src="/icons/sword.png" class="mini-icon" alt="" /> Deepest Ascent</span>
+        </div>
+        <div class="career-stat-card">
+          <span class="stat-number">${user.totalWins} / ${user.totalRuns}</span>
+          <span class="stat-title"><img src="/icons/hp.png" class="mini-icon" alt="" /> Victories / Runs</span>
+        </div>
+        <div class="career-stat-card">
+          <span class="stat-number">${user.totalBossesSlain}</span>
+          <span class="stat-title"><img src="/icons/node_elite.png" class="mini-icon" alt="" /> Bosses Slain</span>
+        </div>
+      </div>
+
+      <h4 class="section-title">Ascension Chronicle (Past Runs)</h4>
+      ${runsHtml}
+    `;
+
+    document.getElementById('btn-edit-username')?.addEventListener('click', () => {
+      showConfirmDialog({
+        title: 'Rename Planeswalker',
+        message: 'Enter a new title for your current profile:',
+        okLabel: 'Save Name',
+        withInput: true,
+        defaultValue: user.username,
+        onConfirm: (newName) => {
+          if (newName && newName.trim()) {
+            auth.login(newName.trim());
+            syncHeaderProfile();
+            renderAuthModalContent();
+          }
+        }
+      });
+    });
+
+  } else if (currentAuthTab === 'switch') {
+    authTabSwitch.classList.add('active');
+    authModalTitle.innerText = 'Switch Player or Create New Hero';
+
+    const allUsers = auth.getHumanUsers();
+    const switchListHtml = allUsers.map(u => `
+      <div class="switch-user-card ${u.id === user.id ? 'active-user' : ''}" data-user-name="${u.username}">
+        <img src="${u.avatar}" class="switch-avatar" alt="${u.username}" />
+        <div class="switch-details">
+          <strong>${u.username}</strong>
+          <span>High Score: ${u.highScore} pts | Sanctum ${u.highestFloor} | Runs: ${u.totalRuns}</span>
+        </div>
+        ${u.id === user.id ? '<span class="active-badge">Active</span>' : '<button class="btn-sm btn-secondary-action">Select</button>'}
+      </div>
+    `).join('');
+
+    authModalContent.innerHTML = `
+      <div class="auth-create-section">
+        <h4>Enlist New Planeswalker</h4>
+        <div class="form-row">
+          <input type="text" id="new-user-name-input" placeholder="Enter Planeswalker Name..." class="game-input" maxlength="24" />
+        </div>
+        <p class="input-label">Select Your Character Portrait:</p>
+        <div class="avatar-select-grid">
+          ${AVATAR_OPTIONS.map((opt, i) => `
+            <div class="avatar-option ${i === 0 ? 'selected' : ''}" data-avatar-url="${opt.url}">
+              <img src="${opt.url}" alt="${opt.name}" />
+              <span>${opt.name}</span>
+            </div>
+          `).join('')}
+        </div>
+        <button id="btn-create-account" class="btn-primary-action" style="margin-top: 12px;">
+          Create &amp; Play
+        </button>
+      </div>
+
+      <div class="saved-profiles-section">
+        <h4>Saved Planeswalkers on this Device</h4>
+        <div class="switch-users-grid">
+          ${switchListHtml}
+        </div>
+      </div>
+    `;
+
+    let selectedAvatarUrl = AVATAR_OPTIONS[0].url;
+    authModalContent.querySelectorAll('.avatar-option').forEach(el => {
+      el.addEventListener('click', () => {
+        authModalContent.querySelectorAll('.avatar-option').forEach(a => a.classList.remove('selected'));
+        el.classList.add('selected');
+        selectedAvatarUrl = el.getAttribute('data-avatar-url') || AVATAR_OPTIONS[0].url;
+      });
+    });
+
+    document.getElementById('btn-create-account')?.addEventListener('click', () => {
+      const input = document.getElementById('new-user-name-input') as HTMLInputElement;
+      const val = input.value.trim();
+      if (!val) {
+        input.focus();
+        input.style.borderColor = '#ef4444';
+        return;
+      }
+      auth.register(val, selectedAvatarUrl);
+      syncHeaderProfile();
+      currentAuthTab = 'profile';
+      renderAuthModalContent();
+    });
+
+    authModalContent.querySelectorAll('.switch-user-card').forEach(el => {
+      el.addEventListener('click', () => {
+        const uName = el.getAttribute('data-user-name');
+        if (uName) {
+          auth.login(uName);
+          syncHeaderProfile();
+          currentAuthTab = 'profile';
+          renderAuthModalContent();
+        }
+      });
+    });
+
+  } else if (currentAuthTab === 'leaderboard') {
+    authTabLeaderboard.classList.add('active');
+    authModalTitle.innerText = 'Spire Hall of Fame & Legends';
+
+    const leaderboard = auth.getLeaderboard();
+    const userRankIndex = leaderboard.findIndex(u => u.id === user.id);
+    const userRank = userRankIndex >= 0 ? userRankIndex + 1 : leaderboard.length;
+
+    const top1 = leaderboard[0];
+    const top2 = leaderboard[1];
+    const top3 = leaderboard[2];
+
+    const podiumHtml = `
+      <div class="hof-podium-zone">
+        ${top2 ? `
+          <div class="hof-podium-card rank-2 ${top2.id === user.id ? 'is-me' : ''}">
+            <div class="podium-crown silver">2ND PLACE</div>
+            <div class="podium-avatar-frame silver">
+              <img src="${top2.avatar}" class="podium-avatar" alt="" />
+            </div>
+            <h4 class="podium-name">${top2.username}</h4>
+            <div class="podium-score">${top2.highScore} PTS</div>
+            <span class="podium-subtitle">Sanctum ${top2.highestFloor} • ${top2.totalWins} Wins</span>
+          </div>
+        ` : ''}
+
+        ${top1 ? `
+          <div class="hof-podium-card rank-1 ${top1.id === user.id ? 'is-me' : ''}">
+            <div class="podium-crown gold">1ST PLACE</div>
+            <div class="podium-avatar-frame gold">
+              <img src="${top1.avatar}" class="podium-avatar" alt="" />
+            </div>
+            <h4 class="podium-name">${top1.username}</h4>
+            <div class="podium-score">${top1.highScore} PTS</div>
+            <span class="podium-subtitle">Sanctum ${top1.highestFloor} • ${top1.totalWins} Wins</span>
+          </div>
+        ` : ''}
+
+        ${top3 ? `
+          <div class="hof-podium-card rank-3 ${top3.id === user.id ? 'is-me' : ''}">
+            <div class="podium-crown bronze">3RD PLACE</div>
+            <div class="podium-avatar-frame bronze">
+              <img src="${top3.avatar}" class="podium-avatar" alt="" />
+            </div>
+            <h4 class="podium-name">${top3.username}</h4>
+            <div class="podium-score">${top3.highScore} PTS</div>
+            <span class="podium-subtitle">Sanctum ${top3.highestFloor} • ${top3.totalWins} Wins</span>
+          </div>
+        ` : ''}
+      </div>
+    `;
+
+    const standingHtml = `
+      <div class="hof-standing-banner">
+        <div class="standing-tag">YOUR STANDING: <strong>#${userRank}</strong></div>
+        <div class="standing-info">
+          <img src="${user.avatar}" class="standing-avatar" alt="" />
+          <span><strong>${user.username}</strong> — ${user.highScore} High Score • Sanctum ${user.highestFloor} • ${user.totalWins} Victories</span>
+        </div>
+      </div>
+    `;
+
+    const rowsHtml = leaderboard.map((u, idx) => {
+      const isCurrent = u.id === user.id;
+      let rankBadge = `<span class="rank-badge rank-other">#${idx + 1}</span>`;
+      if (idx === 0) rankBadge = `<span class="rank-badge rank-1">1st</span>`;
+      else if (idx === 1) rankBadge = `<span class="rank-badge rank-2">2nd</span>`;
+      else if (idx === 2) rankBadge = `<span class="rank-badge rank-3">3rd</span>`;
+
+      return `
+        <tr class="${isCurrent ? 'current-player-row' : ''}">
+          <td class="col-rank">${rankBadge}</td>
+          <td class="col-player">
+            <img src="${u.avatar}" class="leaderboard-avatar" alt="" />
+            <span class="player-name">
+              ${u.username}
+              ${u.isLegend ? '<span class="legend-tag">LEGEND</span>' : (isCurrent ? '<span class="you-tag">YOU</span>' : '')}
+            </span>
+          </td>
+          <td class="col-score"><strong>${u.highScore} pts</strong></td>
+          <td class="col-sanctum">Sanctum ${u.highestFloor}</td>
+          <td class="col-wins"><span class="badge-win">${u.totalWins} Wins</span></td>
+          <td class="col-runs">${u.totalRuns} Runs</td>
+        </tr>
+      `;
+    }).join('');
+
+    authModalContent.innerHTML = `
+      <div class="hof-container">
+        ${podiumHtml}
+        ${standingHtml}
+        <div class="hof-table-wrap">
+          <table class="leaderboard-table">
+            <thead>
+              <tr>
+                <th class="col-rank">Rank</th>
+                <th class="col-player">Planeswalker</th>
+                <th class="col-score">High Score</th>
+                <th class="col-sanctum">Peak Floor</th>
+                <th class="col-wins">Victories</th>
+                <th class="col-runs">Total Runs</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+}
+
+authTabProfile.addEventListener('click', () => openAuthModal('profile'));
+authTabSwitch.addEventListener('click', () => openAuthModal('switch'));
+authTabLeaderboard.addEventListener('click', () => openAuthModal('leaderboard'));
+modalAuthClose.addEventListener('click', closeAuthModal);
+
+headerBtnAccount?.addEventListener('click', () => openAuthModal('profile'));
+headerBtnLeaderboard?.addEventListener('click', () => openAuthModal('leaderboard'));
+headerBtnAuth?.addEventListener('click', () => openAuthModal('switch'));
+menuBtnSwitchUser?.addEventListener('click', () => openAuthModal('switch'));
+menuBtnScores?.addEventListener('click', () => openAuthModal('leaderboard'));
+headerBrandBtn?.addEventListener('click', () => {
+  if (engine.currentScreen !== 'MAIN_MENU' && engine.currentScreen !== 'CLASS_SELECT') {
+    showConfirmDialog({
+      title: 'Return to Title Screen',
+      message: 'Return to the main title? Current run progress will be abandoned.',
+      okLabel: 'Abandon Run',
+      onConfirm: () => engine.setScreen('MAIN_MENU')
+    });
+  } else {
+    engine.setScreen('MAIN_MENU');
+  }
+});
+
 // --- Victory / Defeat Modals ---
 function showVictoryModal() {
+  const score = (5 * 250) + engine.playerHero.gold + 500;
+  auth.recordRun({
+    heroClass: engine.selectedHeroClass?.title || 'Arcanist',
+    floorReached: 5,
+    score,
+    outcome: 'VICTORY',
+    deckSize: engine.masterDeck.length,
+    goldLeft: engine.playerHero.gold
+  });
+  syncHeaderProfile();
+
   openModal(
-    '🏆 Sovereign of the Spire!',
-    'You crushed the Dragon Overlord Nicol and inscribed your name in eternity!',
+    'Sovereign of the Spire!',
+    'You crushed the Dragon Overlord Nicol and inscribed your name in the Hall of Fame!',
     (container) => {
       container.innerHTML = `
-        <div style="text-align: center; padding: 20px;">
-          <p style="font-size: 1.2rem; color: #d4af37; margin-bottom: 12px; font-family: 'Cinzel', serif;">Glorious Ascension!</p>
-          <p style="color: #faedcd;">Master Grimoire: ${engine.masterDeck.length} Cards | Final Coffers: 🪙 ${engine.playerHero.gold}</p>
+        <div class="outcome-summary-box">
+          <p class="victory-title">Glorious Ascension!</p>
+          <p class="outcome-desc">Master Grimoire: ${engine.masterDeck.length} Cards | Final Gold: <img src="/icons/gold.png" class="mini-icon" alt="" /> ${engine.playerHero.gold}</p>
+          <p class="outcome-score">Recorded Score: <strong>${score} pts</strong></p>
         </div>
       `;
     },
@@ -527,13 +1617,26 @@ function showVictoryModal() {
 }
 
 function showDefeatModal() {
+  const score = (engine.currentFloorIndex * 150) + engine.playerHero.gold;
+  auth.recordRun({
+    heroClass: engine.selectedHeroClass?.title || 'Arcanist',
+    floorReached: engine.currentFloorIndex + 1,
+    score,
+    outcome: 'DEFEATED',
+    deckSize: engine.masterDeck.length,
+    goldLeft: engine.playerHero.gold
+  });
+  syncHeaderProfile();
+
   openModal(
-    '💀 Defeat in the Spire',
+    'Defeat in the Spire',
     `Your spark was extinguished on Sanctum ${engine.currentFloorIndex + 1}.`,
     (container) => {
       container.innerHTML = `
-        <div style="text-align: center; padding: 20px;">
-          <p style="color: #fca5a5; font-family: 'Cinzel', serif;">The ancient trials proved overwhelming. Reconstitute your spellbook and ascend anew!</p>
+        <div class="outcome-summary-box">
+          <p class="defeat-title">The Spire Claims Another</p>
+          <p class="outcome-desc">The ancient trials proved overwhelming. Reconstitute your spellbook and ascend anew.</p>
+          <p class="outcome-score">Run Score: <strong>${score} pts</strong> recorded to your Profile.</p>
         </div>
       `;
     },
@@ -544,41 +1647,64 @@ function showDefeatModal() {
 }
 
 // ==================== EVENT LISTENERS ====================
-
-// Main Menu
 menuBtnStart.addEventListener('click', () => {
+  sound.playDraw();
   engine.startNewRun();
 });
 
 menuBtnCodex.addEventListener('click', () => {
+  sound.playDraw();
   showCardCodexModal();
 });
 
 menuBtnGuide.addEventListener('click', () => {
+  sound.playDraw();
   showHowToPlayModal();
 });
 
 menuBtnSound.addEventListener('click', () => {
   const on = sound.toggle();
-  menuSoundText.innerText = on ? 'LEYLINE AUDIO: ON' : 'LEYLINE AUDIO: MUTED';
-  arenaBtnSound.innerText = on ? '🔊 Audio' : '🔇 Mute';
+  menuSoundText.innerText = on ? 'Audio: ON' : 'Audio: MUTED';
+  arenaBtnSound.innerHTML = on ? '<img src="/icons/volume.png" class="mini-icon" alt="" /> Audio' : '<img src="/icons/volume.png" class="mini-icon" alt="" /> Muted';
 });
 
-// Arena
+classBtnBack.addEventListener('click', () => {
+  sound.playDraw();
+  engine.setScreen('MAIN_MENU');
+});
+
+mapBtnMenu.addEventListener('click', () => {
+  showConfirmDialog({
+    title: 'Abandon Expedition',
+    message: 'Return to Title Screen? Current expedition progress will be reset.',
+    okLabel: 'Abandon Run',
+    onConfirm: () => engine.setScreen('MAIN_MENU')
+  });
+});
+
+mapBtnDeck.addEventListener('click', () => {
+  sound.playDraw();
+  showDeckModal(false);
+});
+
 arenaBtnMenu.addEventListener('click', () => {
-  if (confirm('Return to Main Menu? Current run progress will be reset.')) {
-    engine.setScreen('MAIN_MENU');
-  }
+  showConfirmDialog({
+    title: 'Retreat to Title Screen',
+    message: 'Abandon the current combat and expedition?',
+    okLabel: 'Retreat',
+    onConfirm: () => engine.setScreen('MAIN_MENU')
+  });
 });
 
 arenaBtnDeck.addEventListener('click', () => {
+  sound.playDraw();
   showDeckModal(false);
 });
 
 arenaBtnSound.addEventListener('click', () => {
   const on = sound.toggle();
-  arenaBtnSound.innerText = on ? '🔊 Audio' : '🔇 Mute';
-  menuSoundText.innerText = on ? 'LEYLINE AUDIO: ON' : 'LEYLINE AUDIO: MUTED';
+  arenaBtnSound.innerHTML = on ? '<img src="/icons/volume.png" class="mini-icon" alt="" /> Audio' : '<img src="/icons/volume.png" class="mini-icon" alt="" /> Muted';
+  menuSoundText.innerText = on ? 'Audio: ON' : 'Audio: MUTED';
 });
 
 btnChannelMana.addEventListener('click', () => {
@@ -589,8 +1715,13 @@ btnEndTurn.addEventListener('click', () => {
   engine.endTurn();
 });
 
-// Direct Hero Target
-enemyAvatar.addEventListener('click', () => {
+btnToggleHand.addEventListener('click', () => {
+  handIsStowed = !handIsStowed;
+  sound.playDraw();
+  updateUI();
+});
+
+const targetEnemyHeroAction = () => {
   if (engine.selectedSpellToCast && (engine.selectedSpellToCast.spellTarget === 'ANY' || engine.selectedSpellToCast.spellTarget === 'ENEMY_HERO')) {
     const idx = engine.playerHand.indexOf(engine.selectedSpellToCast);
     if (idx !== -1) {
@@ -601,10 +1732,54 @@ enemyAvatar.addEventListener('click', () => {
   if (engine.selectedAttacker) {
     engine.executeAttack('enemy_hero');
   }
+};
+
+enemyAvatar.addEventListener('click', (e) => {
+  e.stopPropagation();
+  targetEnemyHeroAction();
 });
 
-// Shop Actions
+if (enemyHeroBanner) {
+  enemyHeroBanner.addEventListener('click', () => {
+    targetEnemyHeroAction();
+  });
+}
+
+playerAvatar.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (engine.selectedSpellToCast && engine.selectedSpellToCast.spellTarget === 'FRIENDLY_CREATURE') {
+    const idx = engine.playerHand.indexOf(engine.selectedSpellToCast);
+    if (idx !== -1) {
+      engine.playCardFromHand(idx, 'player_hero');
+    }
+  }
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    engine.cancelTargeting();
+    if (modalConfirm.style.display === 'flex') modalConfirm.style.display = 'none';
+    if (modalOverlay.style.display === 'flex') closeModal();
+    if (modalAuth.style.display === 'flex') closeAuthModal();
+  }
+});
+
+const arenaElement = document.querySelector('.arena-grand-chamber');
+if (arenaElement) {
+  arenaElement.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement | null;
+    if (target === arenaElement || target?.classList?.contains('battlefield-mat') || target?.classList?.contains('arena-battleground-table')) {
+      engine.cancelTargeting();
+    }
+  });
+  arenaElement.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    engine.cancelTargeting();
+  });
+}
+
 shopBtnDeck.addEventListener('click', () => {
+  sound.playDraw();
   showDeckModal(false);
 });
 
@@ -629,13 +1804,18 @@ serviceBtnMaxHp.addEventListener('click', () => {
 });
 
 shopBtnProceed.addEventListener('click', () => {
-  engine.leaveShopAndProceed();
+  sound.playDraw();
+  engine.setScreen('MAP');
 });
 
-// Engine event hook
+engine.notifyUpdateFallback = () => updateUI();
 engine.onStateChange = () => {
   updateUI();
 };
+(window as any).engine = engine;
 
-// Initial Render
+// Initial Render, Ambient Embers & Gentle Art Preload
+syncHeaderProfile();
 updateUI();
+initAmbientParticles();
+window.setTimeout(() => preloadCardArtwork(), 250);
