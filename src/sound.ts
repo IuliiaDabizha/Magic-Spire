@@ -1,6 +1,7 @@
 // Web Audio API synthesizer for retro-fantasy card game sound effects
 class SoundEngine {
   private ctx: AudioContext | null = null;
+  private master: GainNode | null = null;
   public isEnabled: boolean = true;
 
   private initCtx() {
@@ -9,11 +10,50 @@ class SoundEngine {
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (AudioCtx) {
         this.ctx = new AudioCtx();
+        const limiter = this.ctx.createDynamicsCompressor();
+        limiter.connect(this.ctx.destination);
+        this.master = this.ctx.createGain();
+        this.master.gain.value = 0.8;
+        this.master.connect(limiter);
       }
     }
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume();
     }
+  }
+
+  // Shared with the music engine so both use one AudioContext
+  output(): { ctx: AudioContext; master: GainNode } | null {
+    this.initCtx();
+    return this.ctx && this.master ? { ctx: this.ctx, master: this.master } : null;
+  }
+
+  private tone(freq: number, endFreq: number, start: number, length: number, type: OscillatorType, volume: number) {
+    if (!this.isEnabled) return;
+    const out = this.output();
+    if (!out) return;
+    const t = out.ctx.currentTime + start;
+    const osc = out.ctx.createOscillator();
+    const gain = out.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    osc.frequency.exponentialRampToValueAtTime(endFreq, t + length);
+    gain.gain.setValueAtTime(volume, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + length);
+    osc.connect(gain);
+    gain.connect(out.master);
+    osc.start(t);
+    osc.stop(t + length);
+  }
+
+  playWard() {
+    this.tone(880, 440, 0, 0.3, 'triangle', 0.12);
+    this.tone(1320, 660, 0.08, 0.3, 'sine', 0.1);
+  }
+
+  playUltimate() {
+    this.tone(70, 40, 0, 0.9, 'sawtooth', 0.3);
+    [262, 330, 392, 523, 659].forEach((f, i) => this.tone(f, f * 1.01, i * 0.07, 0.7, 'triangle', 0.14));
   }
 
   toggle(): boolean {
@@ -33,7 +73,7 @@ class SoundEngine {
     gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
     gain.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.08);
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.master!);
     osc.start();
     osc.stop(this.ctx.currentTime + 0.08);
   }
@@ -50,7 +90,7 @@ class SoundEngine {
     gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
     gain.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.25);
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.master!);
     osc.start();
     osc.stop(this.ctx.currentTime + 0.25);
   }
@@ -67,7 +107,7 @@ class SoundEngine {
     gain.gain.setValueAtTime(0.22, this.ctx.currentTime);
     gain.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.15);
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.master!);
     osc.start();
     osc.stop(this.ctx.currentTime + 0.15);
   }
@@ -84,7 +124,7 @@ class SoundEngine {
     gain.gain.setValueAtTime(0.18, this.ctx.currentTime);
     gain.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.25);
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.master!);
     osc.start();
     osc.stop(this.ctx.currentTime + 0.25);
   }
@@ -102,7 +142,7 @@ class SoundEngine {
     gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
     gain.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.35);
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.master!);
     osc.start();
     osc.stop(this.ctx.currentTime + 0.35);
   }
@@ -119,7 +159,7 @@ class SoundEngine {
     gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
     gain.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.3);
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.master!);
     osc.start();
     osc.stop(this.ctx.currentTime + 0.3);
   }
@@ -138,7 +178,7 @@ class SoundEngine {
       gain.gain.setValueAtTime(0.12, now + idx * 0.05);
       gain.gain.linearRampToValueAtTime(0, now + idx * 0.05 + 0.15);
       osc.connect(gain);
-      gain.connect(this.ctx!.destination);
+      gain.connect(this.master!);
       osc.start(now + idx * 0.05);
       osc.stop(now + idx * 0.05 + 0.15);
     });
@@ -156,7 +196,7 @@ class SoundEngine {
     gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
     gain.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.35);
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.master!);
     osc.start();
     osc.stop(this.ctx.currentTime + 0.35);
   }
@@ -174,7 +214,7 @@ class SoundEngine {
       gain.gain.setValueAtTime(0.2, this.ctx!.currentTime + i * 0.12);
       gain.gain.linearRampToValueAtTime(0, this.ctx!.currentTime + i * 0.12 + 0.35);
       osc.connect(gain);
-      gain.connect(this.ctx!.destination);
+      gain.connect(this.master!);
       osc.start(this.ctx!.currentTime + i * 0.12);
       osc.stop(this.ctx!.currentTime + i * 0.12 + 0.35);
     });
@@ -193,7 +233,7 @@ class SoundEngine {
       gain.gain.setValueAtTime(0.2, this.ctx!.currentTime + i * 0.2);
       gain.gain.linearRampToValueAtTime(0, this.ctx!.currentTime + i * 0.2 + 0.3);
       osc.connect(gain);
-      gain.connect(this.ctx!.destination);
+      gain.connect(this.master!);
       osc.start(this.ctx!.currentTime + i * 0.2);
       osc.stop(this.ctx!.currentTime + i * 0.2 + 0.3);
     });
@@ -213,7 +253,7 @@ class SoundEngine {
       gain.gain.setValueAtTime(0.18, now + idx * 0.06);
       gain.gain.linearRampToValueAtTime(0, now + idx * 0.06 + 0.3);
       osc.connect(gain);
-      gain.connect(this.ctx!.destination);
+      gain.connect(this.master!);
       osc.start(now + idx * 0.06);
       osc.stop(now + idx * 0.06 + 0.3);
     });
@@ -232,7 +272,7 @@ class SoundEngine {
     gain.gain.setValueAtTime(0.2, now);
     gain.gain.linearRampToValueAtTime(0, now + 0.5);
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.master!);
     osc.start(now);
     osc.stop(now + 0.5);
   }
