@@ -30,7 +30,7 @@ export function makeEnemyCard(
     else if (n.includes('ghoul') || n.includes('lich') || n.includes('skeleton')) artKey = 'ancient_lich';
     else if (n.includes('banshee') || n.includes('vampire')) artKey = 'vampire_nighthawk';
     else if (n.includes('golem') || n.includes('colossus') || n.includes('barrier')) artKey = 'obsidian_golem';
-    else if (n.includes('bombardier')) artKey = 'goblin_bombardier';
+    else if (n.includes('bombardier')) artKey = 'goblin_berserker';
     else if (n.includes('goblin') || n.includes('sapper') || n.includes('bruiser')) artKey = 'goblin_berserker';
     else artKey = 'void_stalker';
   }
@@ -61,16 +61,16 @@ export const FLOOR_BOSSES: BossConfig[] = [
     name: 'Krenko',
     title: 'Siege Warlord',
     avatarEmoji: '',
-    avatarUrl: '/portraits/boss_krenko.png',
+    avatarUrl: '/portraits/boss_krenko.png?v=pix',
     maxHp: 28,
     goldReward: 50,
     deck: [],
     getIntent: (ctx, turn) => {
       if (ctx.enemyHero.isEnraged) {
-        return { type: 'SPECIAL', icon: '', label: 'Powder Keg Barrage (4 Dmg + 3 Burn + Bomber)', value: 4 };
+        return { type: 'SPECIAL', icon: '', label: 'Powder Keg Barrage (4 Dmg + 2 Burn + Bomber)', value: 4 };
       }
       if (turn % 3 === 1) return { type: 'SUMMON', icon: '', label: 'Deploy Warband (Bomber + Guard)' };
-      if (turn % 3 === 2) return { type: 'ATTACK', icon: '', label: 'Siege Cannons (5 Dmg + 2 Burn)', value: 5 };
+      if (turn % 3 === 2) return { type: 'ATTACK', icon: '', label: 'Siege Cannons (5 Dmg + 1 Burn)', value: 5 };
       return { type: 'DEFEND', icon: '', label: 'Iron Barricade (+6 Shield + Buff +1/+1)', value: 6 };
     },
     act: (ctx) => {
@@ -78,19 +78,19 @@ export const FLOOR_BOSSES: BossConfig[] = [
       if (ctx.enemyHero.isEnraged) {
         sound.playSpell();
         ctx.dealDamageToHero('player', 4);
-        ctx.inflictBurn('player', 3);
-        ctx.summonCreature(makeEnemyCard('bomber', 'Hobgoblin Bombardier', 3, 1, ['HASTE'], 'goblin_bombardier'), 'enemy');
-        ctx.log('Krenko Enraged: Powder Keg Barrage dealt 4 dmg, 3 Burn & summoned a Bombardier!');
+        ctx.inflictBurn('player', 2);
+        ctx.summonCreature(makeEnemyCard('bomber', 'Hobgoblin Bombardier', 3, 1, ['HASTE'], 'goblin_berserker'), 'enemy');
+        ctx.log('Krenko Enraged: Powder Keg Barrage dealt 4 dmg, 2 Burn & summoned a Bombardier!');
       } else if (t % 3 === 1) {
         sound.playSummon();
-        ctx.summonCreature(makeEnemyCard('bomber', 'Hobgoblin Bombardier', 2, 2, ['HASTE'], 'goblin_bombardier'), 'enemy');
+        ctx.summonCreature(makeEnemyCard('bomber', 'Hobgoblin Bombardier', 2, 2, ['HASTE'], 'goblin_berserker'), 'enemy');
         ctx.summonCreature(makeEnemyCard('siege_wall', 'Brass Barricade', 0, 5, ['TAUNT', 'DEFENDER'], 'brass_automaton'), 'enemy');
         ctx.log('Krenko deployed a Hobgoblin Bombardier and a Brass Barricade!');
       } else if (t % 3 === 2) {
         sound.playAttack();
         ctx.dealDamageToHero('player', 5);
-        ctx.inflictBurn('player', 2);
-        ctx.log('Krenko fired Siege Cannons for 5 damage and 2 Burn!');
+        ctx.inflictBurn('player', 1);
+        ctx.log('Krenko fired Siege Cannons for 5 damage and 1 Burn!');
       } else {
         sound.playArtifact();
         ctx.addShieldToHero('enemy', 6);
@@ -105,16 +105,16 @@ export const FLOOR_BOSSES: BossConfig[] = [
     name: 'Nissa',
     title: 'Venomroot Matriarch',
     avatarEmoji: '',
-    avatarUrl: '/portraits/boss_vespera.png',
+    avatarUrl: '/portraits/boss_malakor.png?v=pix',
     maxHp: 42,
     goldReward: 65,
     deck: [],
     getIntent: (ctx, turn) => {
       if (ctx.enemyHero.isEnraged) {
-        return { type: 'SPECIAL', icon: '', label: 'Venom Hydra & Miasma (+3 Poison + 5 Heal)', value: 3 };
+        return { type: 'SPECIAL', icon: '', label: 'Venom Hydra & Miasma (+2 Poison + 5 Heal)', value: 3 };
       }
       if (turn % 3 === 1) return { type: 'SUMMON', icon: '', label: 'Summon Spore Basilisk & Barkwall' };
-      if (turn % 3 === 2) return { type: 'SPECIAL', icon: '', label: 'Toxic Bloom (3 Dmg + 3 Poison)', value: 3 };
+      if (turn % 3 === 2) return { type: 'SPECIAL', icon: '', label: 'Toxic Bloom (3 Dmg + 2 Poison)', value: 3 };
       return { type: 'DEFEND', icon: '', label: 'Regenerate (+6 Shield & +2/+2 Hydra Buff)', value: 6 };
     },
     act: (ctx) => {
@@ -122,9 +122,9 @@ export const FLOOR_BOSSES: BossConfig[] = [
       if (ctx.enemyHero.isEnraged) {
         sound.playSpell();
         ctx.summonCreature(makeEnemyCard('hydra', 'Venomroot Hydra', 4, 5, ['TAUNT'], 'venom_hydra'), 'enemy');
-        ctx.inflictPoison('player', 3);
+        ctx.inflictPoison('player', 2);
         ctx.healHero('enemy', 5);
-        ctx.log('Nissa Enraged: Unleashed Venomroot Hydra, +3 Poison & healed 5 HP!');
+        ctx.log('Nissa Enraged: Unleashed Venomroot Hydra, +2 Poison & healed 5 HP!');
       } else if (t % 3 === 1) {
         sound.playSummon();
         ctx.summonCreature(makeEnemyCard('basilisk', 'Spore Basilisk', 2, 4, ['DEATHTOUCH'], 'plague_viper'), 'enemy');
@@ -133,8 +133,8 @@ export const FLOOR_BOSSES: BossConfig[] = [
       } else if (t % 3 === 2) {
         sound.playSpell();
         ctx.dealDamageToHero('player', 3);
-        ctx.inflictPoison('player', 3);
-        ctx.log('Nissa cast Toxic Bloom: 3 damage + 3 piercing Poison!');
+        ctx.inflictPoison('player', 2);
+        ctx.log('Nissa cast Toxic Bloom: 3 damage + 2 piercing Poison!');
       } else {
         sound.playArtifact();
         ctx.addShieldToHero('enemy', 6);
@@ -149,17 +149,17 @@ export const FLOOR_BOSSES: BossConfig[] = [
     name: 'Liliana',
     title: 'Plague Archlich',
     avatarEmoji: '',
-    avatarUrl: '/portraits/boss_malakor.png',
+    avatarUrl: '/portraits/boss_vespera.png?v=pix',
     maxHp: 56,
     goldReward: 85,
     deck: [],
     getIntent: (ctx, turn) => {
       if (ctx.enemyHero.isEnraged) {
-        return { type: 'SPECIAL', icon: '', label: 'Dread Knight + Pestilence (4 Dmg + 3 Poison)', value: 4 };
+        return { type: 'SPECIAL', icon: '', label: 'Dread Knight + Pestilence (4 Dmg + 2 Poison)', value: 4 };
       }
       if (turn % 3 === 1) return { type: 'SUMMON', icon: '', label: 'Raise Plague Reaver & Banshee' };
-      if (turn % 3 === 2) return { type: 'SPECIAL', icon: '', label: 'Necrotic Drain (5 Dmg + 2 Poison + 4 Heal)', value: 5 };
-      return { type: 'DEFEND', icon: '', label: 'Crypt Aegis (+8 Shield + 2 Burn Curse)', value: 8 };
+      if (turn % 3 === 2) return { type: 'SPECIAL', icon: '', label: 'Necrotic Drain (5 Dmg + 1 Poison + 4 Heal)', value: 5 };
+      return { type: 'DEFEND', icon: '', label: 'Crypt Aegis (+8 Shield + 1 Burn Curse)', value: 8 };
     },
     act: (ctx) => {
       const t = ctx.turn;
@@ -167,8 +167,8 @@ export const FLOOR_BOSSES: BossConfig[] = [
         sound.playSpell();
         ctx.summonCreature(makeEnemyCard('dread', 'Abyssal Dreadknight', 5, 5, ['LIFELINK'], 'abyssal_dreadknight'), 'enemy');
         ctx.dealDamageToHero('player', 4);
-        ctx.inflictPoison('player', 3);
-        ctx.log('Liliana Enraged: Raised an Abyssal Dreadknight + 4 dmg & 3 Poison!');
+        ctx.inflictPoison('player', 2);
+        ctx.log('Liliana Enraged: Raised an Abyssal Dreadknight + 4 dmg & 2 Poison!');
       } else if (t % 3 === 1) {
         sound.playSummon();
         ctx.summonCreature(makeEnemyCard('reaver', 'Plague Reaver', 3, 4, ['DEATHTOUCH'], 'plague_alchemist'), 'enemy');
@@ -177,14 +177,14 @@ export const FLOOR_BOSSES: BossConfig[] = [
       } else if (t % 3 === 2) {
         sound.playSpell();
         ctx.dealDamageToHero('player', 5);
-        ctx.inflictPoison('player', 2);
+        ctx.inflictPoison('player', 1);
         ctx.healHero('enemy', 4);
-        ctx.log('Liliana cast Necrotic Drain: 5 dmg, +2 Poison & healed 4 HP!');
+        ctx.log('Liliana cast Necrotic Drain: 5 dmg, +1 Poison & healed 4 HP!');
       } else {
         sound.playArtifact();
         ctx.addShieldToHero('enemy', 8);
-        ctx.inflictBurn('player', 2);
-        ctx.log('Liliana shrouded herself in +8 Shield and cast Hexfire (+2 Burn)!');
+        ctx.inflictBurn('player', 1);
+        ctx.log('Liliana shrouded herself in +8 Shield and cast Hexfire (+1 Burn)!');
       }
     }
   },
@@ -194,16 +194,16 @@ export const FLOOR_BOSSES: BossConfig[] = [
     name: 'Karn',
     title: 'Obsidian Foundry',
     avatarEmoji: '',
-    avatarUrl: '/portraits/boss_ignis.png',
+    avatarUrl: '/portraits/boss_ignis.png?v=pix',
     maxHp: 70,
     goldReward: 105,
     deck: [],
     getIntent: (ctx, turn) => {
       if (ctx.enemyHero.isEnraged) {
-        return { type: 'SPECIAL', icon: '', label: 'Cataclysm Forge (6 Dmg + 4 Burn + 8 Shield)', value: 6 };
+        return { type: 'SPECIAL', icon: '', label: 'Cataclysm Forge (6 Dmg + 2 Burn + 8 Shield)', value: 6 };
       }
       if (turn % 3 === 1) return { type: 'SUMMON', icon: '', label: 'Assemble Magma Golem & Ember Drake' };
-      if (turn % 3 === 2) return { type: 'ATTACK', icon: '', label: 'Molten Barrage (7 Dmg + 3 Burn)', value: 7 };
+      if (turn % 3 === 2) return { type: 'ATTACK', icon: '', label: 'Molten Barrage (7 Dmg + 2 Burn)', value: 7 };
       return { type: 'DEFEND', icon: '', label: 'Runic Bastion (+12 Shield + Freeze 1 Ally)', value: 12 };
     },
     act: (ctx) => {
@@ -211,9 +211,9 @@ export const FLOOR_BOSSES: BossConfig[] = [
       if (ctx.enemyHero.isEnraged) {
         sound.playSpell();
         ctx.dealDamageToHero('player', 6);
-        ctx.inflictBurn('player', 4);
+        ctx.inflictBurn('player', 2);
         ctx.addShieldToHero('enemy', 8);
-        ctx.log('Karn Enraged: Cataclysm Forge dealt 6 dmg, 4 Burn & raised +8 Shield!');
+        ctx.log('Karn Enraged: Cataclysm Forge dealt 6 dmg, 2 Burn & raised +8 Shield!');
       } else if (t % 3 === 1) {
         sound.playSummon();
         ctx.summonCreature(makeEnemyCard('magma_golem', 'Magma Golem', 2, 8, ['TAUNT'], 'brass_automaton'), 'enemy');
@@ -222,8 +222,8 @@ export const FLOOR_BOSSES: BossConfig[] = [
       } else if (t % 3 === 2) {
         sound.playAttack();
         ctx.dealDamageToHero('player', 7);
-        ctx.inflictBurn('player', 3);
-        ctx.log('Karn unleashed Molten Barrage for 7 damage and 3 Burn!');
+        ctx.inflictBurn('player', 2);
+        ctx.log('Karn unleashed Molten Barrage for 7 damage and 2 Burn!');
       } else {
         sound.playArtifact();
         ctx.addShieldToHero('enemy', 12);
@@ -246,16 +246,16 @@ export const FLOOR_BOSSES: BossConfig[] = [
     name: 'Nicol',
     title: 'Eternal Overlord',
     avatarEmoji: '',
-    avatarUrl: '/portraits/boss_azazel.png',
+    avatarUrl: '/portraits/boss_azazel.png?v=pix',
     maxHp: 90,
     goldReward: 200,
     deck: [],
     getIntent: (ctx, turn) => {
       if (ctx.enemyHero.isEnraged) {
-        return { type: 'SPECIAL', icon: '', label: 'APEX CATACLYSM (7 Dmg + 4 Burn + 3 Poison)', value: 7 };
+        return { type: 'SPECIAL', icon: '', label: 'APEX CATACLYSM (7 Dmg + 2 Burn + 2 Poison)', value: 7 };
       }
       if (turn % 3 === 1) return { type: 'SUMMON', icon: '', label: 'Summon Abyssal Wyrm & Dreadknight' };
-      if (turn % 3 === 2) return { type: 'SPECIAL', icon: '', label: 'Elder Dragonfire (7 Dmg + 4 Burn)', value: 7 };
+      if (turn % 3 === 2) return { type: 'SPECIAL', icon: '', label: 'Elder Dragonfire (7 Dmg + 2 Burn)', value: 7 };
       return { type: 'DEFEND', icon: '', label: "Overlord's Tyranny (+12 Shield + Board +2/+2)", value: 12 };
     },
     act: (ctx) => {
@@ -263,10 +263,10 @@ export const FLOOR_BOSSES: BossConfig[] = [
       if (ctx.enemyHero.isEnraged) {
         sound.playSpell();
         ctx.dealDamageToHero('player', 7);
-        ctx.inflictBurn('player', 4);
-        ctx.inflictPoison('player', 3);
+        ctx.inflictBurn('player', 2);
+        ctx.inflictPoison('player', 2);
         ctx.summonCreature(makeEnemyCard('abyssal_wyrm', 'Abyssal Wyrm', 5, 5, ['FLYING'], 'ember_drake'), 'enemy');
-        ctx.log('NICOL ENRAGED: Apex Cataclysm dealt 7 dmg, 4 Burn, 3 Poison + Abyssal Wyrm!');
+        ctx.log('NICOL ENRAGED: Apex Cataclysm dealt 7 dmg, 2 Burn, 2 Poison + Abyssal Wyrm!');
       } else if (t % 3 === 1) {
         sound.playSummon();
         ctx.summonCreature(makeEnemyCard('abyssal_wyrm', 'Abyssal Wyrm', 5, 5, ['FLYING'], 'ember_drake'), 'enemy');
@@ -275,8 +275,8 @@ export const FLOOR_BOSSES: BossConfig[] = [
       } else if (t % 3 === 2) {
         sound.playSpell();
         ctx.dealDamageToHero('player', 7);
-        ctx.inflictBurn('player', 4);
-        ctx.log('Nicol exhaled Elder Dragonfire for 7 damage and 4 Burn!');
+        ctx.inflictBurn('player', 2);
+        ctx.log('Nicol exhaled Elder Dragonfire for 7 damage and 2 Burn!');
       } else {
         sound.playArtifact();
         ctx.addShieldToHero('enemy', 12);
@@ -301,7 +301,7 @@ export const MINION_SKIRMISHES: BossConfig[] = [
     deck: [],
     getIntent: (_ctx, turn) => {
       if (turn % 3 === 1) return { type: 'SUMMON', icon: '', label: 'Raise Risen Ghoul (2/3 Deathtouch)' };
-      if (turn % 3 === 2) return { type: 'SPECIAL', icon: '', label: 'Soul Blight (3 Dmg + 2 Poison)', value: 3 };
+      if (turn % 3 === 2) return { type: 'SPECIAL', icon: '', label: 'Soul Blight (3 Dmg + 1 Poison)', value: 3 };
       return { type: 'SUMMON', icon: '', label: 'Summon Bone Wraith (3/2) & +3 Shield' };
     },
     act: (ctx) => {
@@ -312,8 +312,8 @@ export const MINION_SKIRMISHES: BossConfig[] = [
       } else if (ctx.turn % 3 === 2) {
         sound.playSpell();
         ctx.dealDamageToHero('player', 3);
-        ctx.inflictPoison('player', 2);
-        ctx.log('Crypt Necromancer cast Soul Blight: 3 damage and +2 Poison!');
+        ctx.inflictPoison('player', 1);
+        ctx.log('Crypt Necromancer cast Soul Blight: 3 damage and +1 Poison!');
       } else {
         sound.playSummon();
         ctx.summonCreature(makeEnemyCard('wraith', 'Bone Wraith', 3, 2, [], 'void_chronomancer'), 'enemy');
@@ -332,7 +332,7 @@ export const MINION_SKIRMISHES: BossConfig[] = [
     deck: [],
     getIntent: (_ctx, turn) => {
       if (turn % 3 === 1) return { type: 'SUMMON', icon: '', label: 'Summon Cinder Elemental (3/2 Haste)' };
-      if (turn % 3 === 2) return { type: 'SPECIAL', icon: '', label: 'Searing Flame (3 Dmg + 3 Burn)', value: 3 };
+      if (turn % 3 === 2) return { type: 'SPECIAL', icon: '', label: 'Searing Flame (3 Dmg + 2 Burn)', value: 3 };
       return { type: 'DEFEND', icon: '', label: 'Obsidian Wall (0/5 Taunt + 4 Shield)', value: 4 };
     },
     act: (ctx) => {
@@ -343,8 +343,8 @@ export const MINION_SKIRMISHES: BossConfig[] = [
       } else if (ctx.turn % 3 === 2) {
         sound.playSpell();
         ctx.dealDamageToHero('player', 3);
-        ctx.inflictBurn('player', 3);
-        ctx.log('Pyromancer Conclave cast Searing Flame: 3 damage + 3 Burn!');
+        ctx.inflictBurn('player', 2);
+        ctx.log('Pyromancer Conclave cast Searing Flame: 3 damage + 2 Burn!');
       } else {
         sound.playSummon();
         ctx.summonCreature(makeEnemyCard('obs_wall', 'Obsidian Barrier', 0, 5, ['TAUNT', 'DEFENDER'], 'obsidian_golem'), 'enemy');
@@ -363,7 +363,7 @@ export const MINION_SKIRMISHES: BossConfig[] = [
     deck: [],
     getIntent: (_ctx, turn) => {
       if (turn % 3 === 1) return { type: 'SUMMON', icon: '', label: 'Summon Venomfang Basilisk (2/3 Deathtouch)' };
-      if (turn % 3 === 2) return { type: 'SPECIAL', icon: '', label: 'Spore Toxin (2 Dmg + 3 Poison)', value: 2 };
+      if (turn % 3 === 2) return { type: 'SPECIAL', icon: '', label: 'Spore Toxin (2 Dmg + 2 Poison)', value: 2 };
       return { type: 'DEFEND', icon: '', label: 'Living Bark (+5 Shield + 3 Heal)', value: 5 };
     },
     act: (ctx) => {
@@ -374,8 +374,8 @@ export const MINION_SKIRMISHES: BossConfig[] = [
       } else if (ctx.turn % 3 === 2) {
         sound.playSpell();
         ctx.dealDamageToHero('player', 2);
-        ctx.inflictPoison('player', 3);
-        ctx.log('Deepwood Venomkeeper cast Spore Toxin: 2 dmg + 3 Poison!');
+        ctx.inflictPoison('player', 2);
+        ctx.log('Deepwood Venomkeeper cast Spore Toxin: 2 dmg + 2 Poison!');
       } else {
         sound.playArtifact();
         ctx.addShieldToHero('enemy', 5);
@@ -419,7 +419,7 @@ export const MINION_SKIRMISHES: BossConfig[] = [
     deck: [],
     getIntent: (_ctx, turn) => {
       if (turn % 2 === 1) return { type: 'SUMMON', icon: '', label: 'Summon Shadow Assassin (3/2 Haste, Deathtouch)' };
-      return { type: 'SPECIAL', icon: '', label: 'Cursed Blade (4 Dmg + 2 Burn + 2 Heal)', value: 4 };
+      return { type: 'SPECIAL', icon: '', label: 'Cursed Blade (4 Dmg + 1 Burn + 2 Heal)', value: 4 };
     },
     act: (ctx) => {
       if (ctx.turn % 2 === 1) {
@@ -429,9 +429,84 @@ export const MINION_SKIRMISHES: BossConfig[] = [
       } else {
         sound.playAttack();
         ctx.dealDamageToHero('player', 4);
-        ctx.inflictBurn('player', 2);
+        ctx.inflictBurn('player', 1);
         ctx.healHero('enemy', 2);
-        ctx.log('Oathbound Dreadknight struck with Cursed Blade: 4 dmg, +2 Burn & healed 2 HP!');
+        ctx.log('Oathbound Dreadknight struck with Cursed Blade: 4 dmg, +1 Burn & healed 2 HP!');
+      }
+    }
+  },
+  {
+    name: 'Goblin Raid Party',
+    title: 'Ragtag Swarm',
+    avatarEmoji: '',
+    avatarUrl: '/art/goblin_berserker.png',
+    maxHp: 17,
+    goldReward: 24,
+    deck: [],
+    getIntent: (_ctx, turn) => turn % 3 === 0
+      ? { type: 'ATTACK', icon: '', label: 'War Drums: swarm gains +1 Power, 2 damage', value: 2 }
+      : { type: 'SUMMON', icon: '', label: 'Call two Goblin Runts (1/1)' },
+    act: (ctx) => {
+      if (ctx.turn % 3 === 0) {
+        sound.playAttack();
+        ctx.enemyBoard.forEach(c => { c.power += 1; });
+        ctx.dealDamageToHero('player', 2);
+        ctx.log('The war drums whip the goblins into a fury!');
+      } else {
+        ctx.summonCreature(makeEnemyCard('runt', 'Goblin Runt', 1, 1, [], 'goblin_scout'), 'enemy');
+        ctx.summonCreature(makeEnemyCard('runt', 'Goblin Runt', 1, 1, [], 'goblin_scout'), 'enemy');
+        ctx.log('More goblins pour out of the dark!');
+      }
+    }
+  },
+  {
+    name: 'Stormcaller',
+    title: 'Tempest Adept',
+    avatarEmoji: '',
+    avatarUrl: '/art/storm_elemental.png',
+    maxHp: 21,
+    goldReward: 28,
+    deck: [],
+    // Telegraphs a huge strike: block it or end the fight first
+    getIntent: (_ctx, turn) => {
+      if (turn % 3 === 0) return { type: 'ATTACK', icon: '', label: 'THUNDERCLAP: 11 damage. Raise your Shields!', value: 11 };
+      if (turn % 3 === 1) return { type: 'SUMMON', icon: '', label: 'Summon a Gale Spirit (2/3 Flying)' };
+      return { type: 'DEFEND', icon: '', label: 'Gathering the storm (+5 Shield)', value: 5 };
+    },
+    act: (ctx) => {
+      if (ctx.turn % 3 === 0) {
+        sound.playSpell();
+        ctx.dealDamageToHero('player', 11);
+        ctx.log('THUNDERCLAP!');
+      } else if (ctx.turn % 3 === 1) {
+        ctx.summonCreature(makeEnemyCard('gale', 'Gale Spirit', 2, 3, ['FLYING'], 'wind_drake'), 'enemy');
+        ctx.log('A Gale Spirit answers the Stormcaller.');
+      } else {
+        ctx.addShieldToHero('enemy', 5);
+        ctx.log('The sky darkens...');
+      }
+    }
+  },
+  {
+    name: 'Blood Countess',
+    title: 'Crimson Noble',
+    avatarEmoji: '',
+    avatarUrl: '/art/vampire_nighthawk.png',
+    maxHp: 22,
+    goldReward: 30,
+    deck: [],
+    getIntent: (_ctx, turn) => turn % 2 === 1
+      ? { type: 'SUMMON', icon: '', label: 'Call a Thrall (2/3 Lifelink)' }
+      : { type: 'SPECIAL', icon: '', label: 'Sanguine Kiss: 4 damage, heals 4', value: 4 },
+    act: (ctx) => {
+      if (ctx.turn % 2 === 1) {
+        ctx.summonCreature(makeEnemyCard('thrall', 'Crimson Thrall', 2, 3, ['LIFELINK'], 'vampire_nighthawk'), 'enemy');
+        ctx.log('The Countess beckons a thrall.');
+      } else {
+        sound.playSpell();
+        ctx.dealDamageToHero('player', 4);
+        ctx.healHero('enemy', 4);
+        ctx.log('Sanguine Kiss drains your life.');
       }
     }
   }
@@ -451,7 +526,7 @@ export const ELITE_ENCOUNTERS: BossConfig[] = [
     deck: [],
     getIntent: (_ctx, turn) => {
       if (turn % 3 === 1) return { type: 'SUMMON', icon: '', label: 'Unleash Caustic Slime (2/6 Taunt) & Viper' };
-      if (turn % 3 === 2) return { type: 'SPECIAL', icon: '', label: 'Virulent Miasma (3 Dmg + 4 Poison + 3 Heal)', value: 3 };
+      if (turn % 3 === 2) return { type: 'SPECIAL', icon: '', label: 'Virulent Miasma (3 Dmg + 2 Poison + 3 Heal)', value: 3 };
       return { type: 'DEFEND', icon: '', label: 'Alchemical Haze (+7 Shield & +1/+1 Allies)', value: 7 };
     },
     act: (ctx) => {
@@ -463,9 +538,9 @@ export const ELITE_ENCOUNTERS: BossConfig[] = [
       } else if (ctx.turn % 3 === 2) {
         sound.playSpell();
         ctx.dealDamageToHero('player', 3);
-        ctx.inflictPoison('player', 4);
+        ctx.inflictPoison('player', 2);
         ctx.healHero('enemy', 3);
-        ctx.log('Vex shattered a Miasma Flask: 3 dmg, +4 Poison & +3 Heal!');
+        ctx.log('Vex shattered a Miasma Flask: 3 dmg, +2 Poison & +3 Heal!');
       } else {
         sound.playArtifact();
         ctx.addShieldToHero('enemy', 7);
@@ -478,14 +553,14 @@ export const ELITE_ENCOUNTERS: BossConfig[] = [
     name: 'Ignis',
     title: 'Pyre Warlock',
     avatarEmoji: '',
-    avatarUrl: '/portraits/boss_ignis.png',
+    avatarUrl: '/art/cinder_archmage.png',
     maxHp: 40,
     goldReward: 62,
     deck: [],
     getIntent: (_ctx, turn) => {
       if (turn % 3 === 1) return { type: 'SUMMON', icon: '', label: 'Call Ember Drake (4/3 Flying) & Ash Elemental' };
-      if (turn % 3 === 2) return { type: 'SPECIAL', icon: '', label: 'Inferno Conflagration (5 Dmg + 4 Burn)', value: 5 };
-      return { type: 'DEFEND', icon: '', label: 'Flame Aegis (+9 Shield + 2 Burn)', value: 9 };
+      if (turn % 3 === 2) return { type: 'SPECIAL', icon: '', label: 'Inferno Conflagration (5 Dmg + 2 Burn)', value: 5 };
+      return { type: 'DEFEND', icon: '', label: 'Flame Aegis (+9 Shield + 1 Burn)', value: 9 };
     },
     act: (ctx) => {
       if (ctx.turn % 3 === 1) {
@@ -496,13 +571,13 @@ export const ELITE_ENCOUNTERS: BossConfig[] = [
       } else if (ctx.turn % 3 === 2) {
         sound.playSpell();
         ctx.dealDamageToHero('player', 5);
-        ctx.inflictBurn('player', 4);
-        ctx.log('Ignis hurled Inferno Conflagration: 5 damage + 4 Burn!');
+        ctx.inflictBurn('player', 2);
+        ctx.log('Ignis hurled Inferno Conflagration: 5 damage + 2 Burn!');
       } else {
         sound.playArtifact();
         ctx.addShieldToHero('enemy', 9);
-        ctx.inflictBurn('player', 2);
-        ctx.log('Ignis wreathed himself in +9 Flame Shield (+2 Burn)!');
+        ctx.inflictBurn('player', 1);
+        ctx.log('Ignis wreathed himself in +9 Flame Shield (+1 Burn)!');
       }
     }
   },
@@ -540,22 +615,51 @@ export const ELITE_ENCOUNTERS: BossConfig[] = [
         ctx.log('Veyra tore open an Astral Rift: 5 damage & Hasty Void Stalker!');
       }
     }
+  },
+  {
+    name: 'Gorm',
+    title: 'Iron Juggernaut',
+    avatarEmoji: '',
+    avatarUrl: '/art/obsidian_golem.png',
+    maxHp: 44,
+    goldReward: 68,
+    deck: [],
+    getIntent: (_ctx, turn) => {
+      if (turn % 3 === 1) return { type: 'DEFEND', icon: '', label: 'Fortify (+10 Shield, Guard Golem)', value: 10 };
+      if (turn % 3 === 2) return { type: 'ATTACK', icon: '', label: 'Wind-up punch (6 damage)', value: 6 };
+      return { type: 'ATTACK', icon: '', label: 'EARTHSHATTER: 13 damage!', value: 13 };
+    },
+    act: (ctx) => {
+      if (ctx.turn % 3 === 1) {
+        ctx.addShieldToHero('enemy', 10);
+        ctx.summonCreature(makeEnemyCard('golem', 'Scrap Golem', 2, 5, ['TAUNT'], 'obsidian_golem'), 'enemy');
+        ctx.log('Gorm fortifies.');
+      } else {
+        sound.playAttack();
+        ctx.dealDamageToHero('player', ctx.turn % 3 === 2 ? 6 : 13);
+        ctx.log('Gorm strikes the earth!');
+      }
+    }
   }
 ];
+
+const recent: string[] = [];
 
 export function getEncounterForNode(type: 'BATTLE' | 'ELITE' | 'BOSS', floorIndex: number): BossConfig {
   if (type === 'BOSS') {
     const bossFloor = Math.min(floorIndex, FLOOR_BOSSES.length - 1);
     const boss = FLOOR_BOSSES[bossFloor];
-    const hpBonus = 15 + bossFloor * 8;
+    const hpBonus = 6 + bossFloor * 6;
     return {
       ...boss,
       maxHp: boss.maxHp + hpBonus
     };
   }
-  const base = type === 'ELITE'
-    ? ELITE_ENCOUNTERS[Math.floor(Math.random() * ELITE_ENCOUNTERS.length)]
-    : MINION_SKIRMISHES[Math.floor(Math.random() * MINION_SKIRMISHES.length)];
+  const roster = type === 'ELITE' ? ELITE_ENCOUNTERS : MINION_SKIRMISHES;
+  const choices = roster.filter(e => !recent.includes(e.name));
+  const base = choices[Math.floor(Math.random() * choices.length)];
+  recent.push(base.name);
+  if (recent.length > 3) recent.shift();
 
   // Scale non-boss encounters across higher Sanctums so late battles remain tactical & crisp
   const hpBonus = type === 'ELITE' ? floorIndex * 10 : floorIndex * 6;

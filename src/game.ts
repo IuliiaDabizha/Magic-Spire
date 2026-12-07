@@ -1,5 +1,5 @@
-import { BossConfig, Card, CreatureInstance, GameContext, GamePhase, HeroClass, HeroState, MapNode, ScreenView, ShrineEvent } from './types';
-import { createStarterDeck, generateShopInventory, HERO_CLASSES, instantiateCard, upgradeCard } from './cards';
+import { BattleReward, BossConfig, Card, ChargeTrigger, CreatureInstance, EnemyIntent, GameContext, GamePhase, HeroClass, HeroState, MapNode, ScreenView, ShrineEvent } from './types';
+import { createStarterDeck, generateShopInventory, getRandomRewardCards, HERO_CLASSES, instantiateCard, upgradeCard } from './cards';
 import { getEncounterForNode } from './enemies';
 import { FloorMap, generateFloorMap } from './map';
 import { getRandomShrineEvent } from './events';
@@ -7,8 +7,29 @@ import { sound } from './sound';
 
 let instanceCounter = 0;
 
+export const BOARD_LIMIT = 5;
+const ENEMY_BOARD_LIMIT = 4;
+export const SPARK_MAX = 8;
+
+export const ULTIMATES: Record<string, { name: string; desc: string }> = {
+  aether_mage: { name: 'Aether Storm', desc: '3 damage to all enemy creatures, 6 to the enemy Hero, draw 2.' },
+  solar_paladin: { name: "Dawn's Judgment", desc: '+12 Shield, heal 6, your creatures gain +1/+1.' },
+  chaos_berserker: { name: 'Rampage', desc: 'Your creatures gain +3 Power and can attack again. 5 damage to the enemy Hero.' }
+};
+
+const isGuard = (c: { keywords: string[] }) => c.keywords.includes('DEFENDER') || c.keywords.includes('SHIELD');
+
 function cardIdentity(card: { key?: string; name: string }): string {
   return (card.key || card.name).trim().toLowerCase();
+}
+
+function shuffle<T>(items: T[]): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
 }
 
 function uniqueCards(cards: Card[]): Card[] {
@@ -40,6 +61,11 @@ export class MagicSpireEngine {
   public currentMapNode: MapNode | null = null;
   public activeShrineEvent: ShrineEvent | null = null;
   public pendingNextBattleShield: number = 0;
+
+  // Armed wards, ultimate gauge, pending post-combat draft
+  public activeWards: Card[] = [];
+  public spark: number = 0;
+  public pendingReward: BattleReward | null = null;
 
   // Spells combo counter
   public spellsCastThisTurn: number = 0;
@@ -142,6 +168,10 @@ export class MagicSpireEngine {
     this.pendingNextBattleShield = 0;
     this.activeArtifacts = [];
     this.activeEnchantments = [];
+    this.activeWards = [];
+    this.spark = 0;
+    this.pendingReward = null;
+    this.phase = 'PLAYER_TURN';
     this.logs = [];
 
     this.masterDeck = uniqueCards(heroClass.starterDeckKeys.map(k => instantiateCard(k)));
@@ -229,6 +259,11 @@ export class MagicSpireEngine {
     this.selectedAttacker = null;
     this.selectedSpellToCast = null;
     this.playerHero.shield = 0;
+    this.playerHero.burnStacks = 0;
+    this.playerHero.poisonStacks = 0;
+    this.playerHero.battleMana = 0;
+    this.activeWards = [];
+    this.activeArtifacts.forEach(a => { if (a.isChargeRelic) a.charges = 1; });
 
     if (this.pendingNextBattleShield > 0) {
       this.playerHero.shield += this.pendingNextBattleShield;
@@ -241,7 +276,9 @@ export class MagicSpireEngine {
       this.onFloatingEffect?.('shield', '+8 SHIELD', 'player');
     }
 
-    this.playerLibrary = [...this.masterDeck].sort(() => 0.5 - Math.random());
+    // Relics and auras already in play are not drawn again
+    const inPlay = new Set([...this.activeArtifacts, ...this.activeEnchantments].map(cardIdentity));
+    this.playerLibrary = shuffle(this.masterDeck.filter(c => !inPlay.has(cardIdentity(c))));
     this.playerHand = [];
     this.playerGraveyard = [];
 
@@ -283,28 +320,18 @@ export class MagicSpireEngine {
 
     if (!isFirstTurn) {
       this.turn += 1;
+      this.decayShield('player');
+      if (!this.tickStatuses('player')) return;
       this.drawCardFromLibrary('player');
     }
 
-    if (this.currentEncounter) {
-      if (!this.enemyHero.isEnraged && this.enemyHero.currentHp <= Math.floor(this.enemyHero.maxHp / 2) && this.enemyHero.currentHp > 0) {
-        this.enemyHero.isEnraged = true;
-        this.log(`ENRAGE: ${this.enemyHero.name} dropped below 50% HP and entered an Enraged Frenzy!`);
-        this.onFloatingEffect?.('damage', 'ENRAGED!', 'enemy');
-      }
-
-      if (this.currentEncounter.getIntent) {
-        this.enemyHero.intent = this.currentEncounter.getIntent(this.getContext(), this.turn);
-      }
-    }
+    this.checkEnrage();
+    this.refreshIntent();
 
     let baseMana = Math.min(10, this.turn + this.playerHero.bonusMaxMana);
-    if (this.hasArtifact('MANA_VAULT_PLUS')) {
-      baseMana = Math.min(12, baseMana + 2);
-    } else if (this.hasArtifact('MANA_VAULT')) {
-      baseMana = Math.min(12, baseMana + 1);
-    }
-    this.playerHero.maxMana = baseMana;
+    if (this.hasArtifact('MANA_VAULT_PLUS')) baseMana += 2;
+    else if (this.hasArtifact('MANA_VAULT')) baseMana += 1;
+    this.playerHero.maxMana = Math.min(12, baseMana + (this.playerHero.battleMana || 0));
     this.playerHero.mana = this.playerHero.maxMana;
 
     // Untap friendly units and remove temporary first-turn Bloodfrenzy buff once turn 1 passes
@@ -313,20 +340,136 @@ export class MagicSpireEngine {
         c.power = Math.max(0, c.power - c.firstTurnBonusPower);
         c.firstTurnBonusPower = 0;
       }
-      c.isTapped = false;
-      const isShield = c.keywords.includes('DEFENDER') || c.keywords.includes('SHIELD');
-      c.canAttack = !isShield;
+      if (c.isFrozen) {
+        c.isFrozen = false;
+        c.isTapped = true;
+        c.canAttack = false;
+        this.log(`${c.name} thaws, losing this turn.`);
+      } else {
+        c.isTapped = false;
+        c.canAttack = !isGuard(c);
+      }
     });
 
-    this.activeArtifacts.forEach(art => {
-      if (art.onTurnStart) art.onTurnStart(this.getContext());
-    });
-    this.activeEnchantments.forEach(ench => {
-      if (ench.onTurnStart) ench.onTurnStart(this.getContext());
-    });
+    this.activeArtifacts.forEach(art => art.onTurnStart?.(this.getContext()));
+    this.activeEnchantments.forEach(ench => ench.onTurnStart?.(this.getContext()));
+    if (!isFirstTurn) this.addCharge('TURN_START');
 
-    this.log(`Turn ${this.turn}: Replenished to ${this.playerHero.mana} Mana! Untapped battlefront.`);
+    this.log(`Turn ${this.turn}: ${this.playerHero.mana} Mana.`);
     this.notifyUpdate();
+  }
+
+  private refreshIntent() {
+    this.enemyHero.intent = this.currentEncounter?.getIntent?.(this.getContext(), this.turn);
+  }
+
+  private checkEnrage() {
+    const hero = this.enemyHero;
+    if (hero.isEnraged || hero.currentHp <= 0 || hero.currentHp > Math.floor(hero.maxHp / 2)) return false;
+    hero.isEnraged = true;
+    this.log(`ENRAGE: ${hero.name} dropped below half health!`);
+    sound.playSpell();
+    this.onFloatingEffect?.('damage', 'ENRAGED!', 'enemy');
+    return true;
+  }
+
+  private decayShield(target: 'player' | 'enemy') {
+    const hero = target === 'player' ? this.playerHero : this.enemyHero;
+    // The Solar Templar's shields fade far more slowly
+    const slow = target === 'player' && this.selectedHeroClass?.id === 'solar_paladin';
+    hero.shield = Math.floor(hero.shield * (slow ? 0.75 : 0.5));
+  }
+
+  // Burn is stopped by Shield, Poison is not. Both lose 1 stack per tick.
+  // Returns false if the battle ended.
+  private tickStatuses(side: 'player' | 'enemy'): boolean {
+    const session = this.combatSessionId;
+    const hero = side === 'player' ? this.playerHero : this.enemyHero;
+    const burn = hero.burnStacks || 0;
+    const poison = hero.poisonStacks || 0;
+    if (burn) {
+      hero.burnStacks = burn - 1;
+      this.log(`${hero.name} burns for ${burn}.`);
+      this.damageHero(side, burn);
+    }
+    if (poison && session === this.combatSessionId) {
+      hero.poisonStacks = poison - 1;
+      this.log(`${hero.name} suffers ${poison} Poison.`);
+      this.damageHero(side, poison, true);
+    }
+    if (session !== this.combatSessionId) return false;
+
+    const board = side === 'player' ? this.playerBoard : this.enemyBoard;
+    [...board].forEach(c => {
+      const dmg = (c.burnStacks || 0) + (c.poisonStacks || 0);
+      if (!dmg) return;
+      c.burnStacks = Math.max(0, (c.burnStacks || 0) - 1);
+      c.poisonStacks = Math.max(0, (c.poisonStacks || 0) - 1);
+      c.currentToughness -= dmg;
+      if (c.currentToughness <= 0) this.killCreature(c.instanceId);
+    });
+    return true;
+  }
+
+  private addCharge(trigger: ChargeTrigger) {
+    this.activeArtifacts.forEach(relic => {
+      if (relic.isChargeRelic && relic.chargeTrigger === trigger) {
+        relic.charges = Math.min(relic.maxCharges || 3, (relic.charges || 0) + 1);
+      }
+    });
+  }
+
+  public activateRelic(cardId: string): boolean {
+    if (this.phase !== 'PLAYER_TURN' || this.currentScreen !== 'ARENA') return false;
+    const relic = this.activeArtifacts.find(a => a.id === cardId);
+    if (!relic?.isChargeRelic || (relic.charges || 0) < (relic.maxCharges || 3)) return false;
+    relic.charges = 0;
+    relic.onActivate?.(this.getContext());
+    this.notifyUpdate();
+    return true;
+  }
+
+  private gainSpark(amount: number = 1) {
+    this.spark = Math.min(SPARK_MAX, this.spark + amount);
+  }
+
+  public useUltimate(): boolean {
+    const id = this.selectedHeroClass?.id;
+    if (this.phase !== 'PLAYER_TURN' || this.currentScreen !== 'ARENA' || !id || this.spark < SPARK_MAX) return false;
+    this.spark = 0;
+    this.selectedAttacker = null;
+    this.selectedSpellToCast = null;
+    this.onFloatingEffect?.('combo', `${ULTIMATES[id].name.toUpperCase()}!`, 'player');
+    this.log(`ULTIMATE: ${ULTIMATES[id].name}!`);
+    sound.playUltimate();
+
+    if (id === 'aether_mage') {
+      [...this.enemyBoard].forEach(c => {
+        c.currentToughness -= 3;
+        if (c.currentToughness <= 0) this.killCreature(c.instanceId);
+      });
+      this.drawCardFromLibrary('player');
+      this.drawCardFromLibrary('player');
+      this.damageHero('enemy', 6);
+    } else if (id === 'solar_paladin') {
+      this.addShieldToHero('player', 12);
+      this.healHero('player', 6);
+      this.playerBoard.forEach(c => {
+        if (!isGuard(c)) c.power += 1;
+        c.currentToughness += 1;
+        c.maxToughness += 1;
+      });
+    } else {
+      this.playerBoard.forEach(c => {
+        if (isGuard(c) || c.isFrozen) return;
+        c.power += 3;
+        c.isTapped = false;
+        c.canAttack = true;
+      });
+      this.damageHero('enemy', 5);
+    }
+    this.notifyUpdate();
+    return true;
   }
 
   public channelMana(): boolean {
@@ -367,6 +510,12 @@ export class MagicSpireEngine {
       return false;
     }
 
+    if (card.type === 'CREATURE' && this.playerBoard.length >= BOARD_LIMIT) {
+      this.log(`Your battlefield is full (${BOARD_LIMIT} creatures).`);
+      this.notifyUpdate();
+      return false;
+    }
+
     if (this.playerHero.mana < card.manaCost) {
       this.log(`Not enough Mana for ${card.name}! Needs ${card.manaCost} Mana (you have ${this.playerHero.mana}).`);
       this.notifyUpdate();
@@ -403,8 +552,15 @@ export class MagicSpireEngine {
     this.playerHand.splice(cardIndex, 1);
     this.selectedSpellToCast = null;
 
-    if (card.type === 'CREATURE') {
-      const instance = this.spawnCreature(card, 'player');
+    this.gainSpark();
+
+    if (card.type === 'WARD') {
+      this.activeWards.push(card);
+      sound.playWard();
+      this.addCharge('SUMMON');
+      this.log(`Set ward [${card.name}]. It springs when the enemy acts.`);
+    } else if (card.type === 'CREATURE') {
+      const instance = this.spawnCreature(card, 'player')!;
       const isShield = card.keywords?.includes('DEFENDER') || card.keywords?.includes('SHIELD');
       if (isShield) {
         this.log(`Deployed Shield Guard ${card.name} (0/${instance.maxToughness}) to protect your Hero.`);
@@ -432,6 +588,7 @@ export class MagicSpireEngine {
 
       if (card.type === 'SPELL') {
         this.spellsCastThisTurn += 1;
+        this.addCharge('SPELL_CAST');
         if (this.selectedHeroClass?.id === 'aether_mage') {
           this.addShieldToHero('player', 1);
           if (this.spellsCastThisTurn % 3 === 0) {
@@ -584,6 +741,17 @@ export class MagicSpireEngine {
   private resolveEnemyTurn(session: number) {
     if (session !== this.combatSessionId || this.phase !== 'ENEMY_TURN') return;
 
+    this.decayShield('enemy');
+    if (!this.tickStatuses('enemy')) return;
+
+    // Long fights end: from turn 20 the Spire itself turns on you
+    if (this.turn >= 20) {
+      this.log('The Spire grows impatient...');
+      this.damageHero('player', this.turn - 19, true);
+      if (session !== this.combatSessionId) return;
+    }
+    if (this.checkEnrage()) this.refreshIntent();
+
     // Untap non-frozen enemy units; mark summoned/unfrozen units ready
     this.enemyBoard.forEach(c => {
       if (c.isFrozen) {
@@ -593,58 +761,68 @@ export class MagicSpireEngine {
         this.log(`${c.name} is frozen and cannot act this turn.`);
       } else {
         c.isTapped = false;
-        const isShield = c.keywords.includes('DEFENDER') || c.keywords.includes('SHIELD');
-        c.canAttack = !isShield;
+        c.canAttack = !isGuard(c);
       }
     });
 
-    // Resolve the opponent's action during the enemy turn.
-    if (this.currentEncounter) {
-      this.currentEncounter.act(this.getContext());
-    } else {
-      const nodeType = (this.currentMapNode?.type === 'ELITE' || this.currentMapNode?.type === 'BOSS') ? this.currentMapNode.type : 'BATTLE';
-      const encounter = getEncounterForNode(nodeType, this.currentFloorIndex);
-      encounter.act(this.getContext());
+    // Wards spring first; a counter can cancel the enemy's action entirely
+    const intent: EnemyIntent = this.enemyHero.intent || { type: 'SPECIAL', icon: '', label: 'Unknown' };
+    let countered = false;
+    for (const ward of this.activeWards.splice(0)) {
+      this.onFloatingEffect?.('combo', 'WARD!', 'player');
+      if (ward.onWardTrigger?.(intent, this.getContext())) countered = true;
+      this.playerGraveyard.push(ward);
+      if (session !== this.combatSessionId) return;
     }
-    this.notifyUpdate();
 
-    if (session !== this.combatSessionId || this.playerHero.currentHp <= 0 || this.enemyHero.currentHp <= 0) {
+    if (!countered) this.currentEncounter?.act(this.getContext());
+    this.notifyUpdate();
+    if (session !== this.combatSessionId) return;
+
+    this.scheduleTimer(() => this.enemyAttackStep(session, [...this.enemyBoard]), 600);
+  }
+
+  // Enemies strike one at a time so each blow can be read
+  private enemyAttackStep(session: number, queue: CreatureInstance[]) {
+    if (session !== this.combatSessionId || this.phase !== 'ENEMY_TURN') return;
+
+    let attacker: CreatureInstance | undefined;
+    while ((attacker = queue.shift())) {
+      if (attacker.canAttack && !attacker.isTapped && attacker.currentToughness > 0 && attacker.power > 0 && this.enemyBoard.includes(attacker)) break;
+    }
+
+    if (!attacker) {
+      this.scheduleTimer(() => {
+        if (session === this.combatSessionId && this.phase === 'ENEMY_TURN') this.startPlayerTurn(false);
+      }, 450);
       return;
     }
 
-    // Enemy board attacks
-    this.scheduleTimer(() => {
-      if (session !== this.combatSessionId || this.phase !== 'ENEMY_TURN') return;
+    attacker.isTapped = true;
+    attacker.canAttack = false;
+    sound.playAttack();
 
-      for (const attacker of [...this.enemyBoard]) {
-        if (this.playerHero.currentHp <= 0 || this.enemyHero.currentHp <= 0) break;
-        if (attacker.canAttack && !attacker.isTapped && attacker.currentToughness > 0 && attacker.power > 0) {
-          attacker.isTapped = true;
-          attacker.canAttack = false;
+    // Flyers soar past guards that cannot fly
+    const flies = attacker.keywords.includes('FLYING') || !!attacker.canBypassTaunt;
+    const guard = this.playerBoard.find(c =>
+      (isGuard(c) || c.keywords.includes('TAUNT')) && (!flies || c.keywords.includes('FLYING'))
+    );
 
-          const playerGuards = this.playerBoard.filter(c => c.keywords.includes('DEFENDER') || c.keywords.includes('SHIELD') || c.keywords.includes('TAUNT'));
-
-          if (playerGuards.length > 0 && !attacker.canBypassTaunt) {
-            const shieldGuard = playerGuards[0];
-            this.log(`Guard ${shieldGuard.name} intercepted ${attacker.name} (${attacker.power} damage)!`);
-            this.onFloatingEffect?.('shield', `-${attacker.power} BLOCK`, 'player');
-            this.resolveCreatureClash(attacker, shieldGuard, attacker.power);
-          } else {
-            this.log(`Enemy ${attacker.name} struck your Hero for ${attacker.power} damage!`);
-            this.damageHero('player', attacker.power);
-          }
-        }
+    if (guard) {
+      this.log(`Guard ${guard.name} intercepted ${attacker.name}!`);
+      this.onFloatingEffect?.('shield', `-${attacker.power} BLOCK`, 'player');
+      this.resolveCreatureClash(attacker, guard, attacker.power);
+    } else {
+      this.log(`${attacker.name} struck your Hero for ${attacker.power}!`);
+      this.damageHero('player', attacker.power);
+      if (attacker.keywords.includes('LIFELINK') && session === this.combatSessionId) {
+        this.healHero('enemy', attacker.power);
       }
+    }
 
-      if (session === this.combatSessionId && this.playerHero.currentHp > 0 && this.enemyHero.currentHp > 0) {
-        this.notifyUpdate();
-        this.scheduleTimer(() => {
-          if (session === this.combatSessionId && this.phase === 'ENEMY_TURN') {
-            this.startPlayerTurn(false);
-          }
-        }, 700);
-      }
-    }, 650);
+    if (session !== this.combatSessionId) return;
+    this.notifyUpdate();
+    this.scheduleTimer(() => this.enemyAttackStep(session, queue), 480);
   }
 
   private handleFloorVictory() {
@@ -658,44 +836,72 @@ export class MagicSpireEngine {
 
     this.log(`Victory! Defeated ${this.enemyHero.name}! Earned +${goldEarned} Gold Coins.`);
 
-    // Elite Encounters award an unowned legendary Relic!
+    // Elite Encounters award an unowned Relic
+    let relicName: string | undefined;
     if (this.currentMapNode?.type === 'ELITE') {
-      const eliteRelicPool = ['war_horn', 'ring_of_regeneration', 'mana_vault_relic'];
-      const unowned = eliteRelicPool.filter(k => !this.activeArtifacts.some(a => a.key === k));
+      const pool = ['war_horn', 'ring_of_regeneration', 'mana_vault_relic', 'ember_core_relic', 'aegis_reactor'];
+      const unowned = pool.filter(k => !this.activeArtifacts.some(a => a.key === k));
       if (unowned.length > 0) {
-        const pickedKey = unowned[Math.floor(Math.random() * unowned.length)];
-        const relic = instantiateCard(pickedKey);
+        const relic = instantiateCard(unowned[Math.floor(Math.random() * unowned.length)]);
         this.activeArtifacts.push(relic);
+        relicName = relic.name;
         this.log(`Elite Spoils: Acquired Relic [${relic.name}]!`);
       } else {
         this.playerHero.gold += 35;
-        this.log('Elite Spoils: All relics already owned — claimed +35 bonus Gold!');
+        this.log('Elite Spoils: +35 bonus Gold.');
       }
     }
 
     const isBoss = this.currentMapNode?.type === 'BOSS';
+    this.activeWards = [];
 
     if (isBoss && this.currentFloorIndex >= 4) {
       this.phase = 'VICTORY';
       this.currentScreen = 'ARENA';
-      this.log('GLORY TO THE PLANESWALKER! You have conquered the Magic Spire!');
+      this.log('GLORY! You have conquered the Magic Spire!');
       this.notifyUpdate();
       return;
     }
 
     this.phase = 'FLOOR_WON';
-    // Cards are acquired from Grimvald's shop; combat victories grant gold instead.
-    this.playerHero.gold += 12;
-    sound.playCoin();
-    this.log('Victory Spoils: Claimed +12 Gold Coins. Visit Grimvald to buy cards.');
+    this.pendingReward = {
+      gold: goldEarned,
+      skipGold: 15,
+      relicName,
+      cards: getRandomRewardCards(3, undefined, this.masterDeck.map(cardIdentity))
+    };
     if (isBoss) {
       this.currentFloorIndex += 1;
       this.floorMap = generateFloorMap(this.currentFloorIndex);
-      this.healHero('player', 8);
-      this.log(`Ascended to Sanctum ${this.currentFloorIndex + 1}! Restored 8 HP.`);
+      this.healHero('player', Math.round(this.playerHero.maxHp * 0.4));
+      this.log(`Ascended to Sanctum ${this.currentFloorIndex + 1}!`);
     }
 
-    this.setScreen('MAP');
+    // Stay on the battlefield long enough to see the killing blow land
+    const session = this.combatSessionId;
+    this.notifyUpdate();
+    this.scheduleTimer(() => {
+      if (session !== this.combatSessionId) return;
+      this.setScreen('MAP');
+      this.notifyUpdate();
+    }, 2000);
+  }
+
+  // Take one drafted card, or pass for gold
+  public claimReward(cardId: string | null) {
+    const reward = this.pendingReward;
+    if (!reward) return;
+    this.pendingReward = null;
+    const card = reward.cards.find(c => c.id === cardId);
+    if (card) {
+      this.masterDeck.push(card);
+      sound.playBuy();
+      this.log(`Drafted [${card.name}].`);
+    } else {
+      this.playerHero.gold += reward.skipGold;
+      sound.playCoin();
+    }
+    this.notifyUpdate();
   }
 
   public campfireRest(): void {
@@ -835,13 +1041,9 @@ export class MagicSpireEngine {
     return true;
   }
 
-  public spawnCreature(card: Card, owner: 'player' | 'enemy'): CreatureInstance {
+  public spawnCreature(card: Card, owner: 'player' | 'enemy'): CreatureInstance | null {
     const board = owner === 'player' ? this.playerBoard : this.enemyBoard;
-    const duplicate = board.find(creature => cardIdentity(creature) === cardIdentity(card));
-    if (duplicate) {
-      this.log(`Only one copy of ${card.name} can be on the ${owner} battlefield.`);
-      return duplicate;
-    }
+    if (board.length >= (owner === 'player' ? BOARD_LIMIT : ENEMY_BOARD_LIMIT)) return null;
 
     instanceCounter += 1;
     sound.playSummon();
@@ -850,6 +1052,11 @@ export class MagicSpireEngine {
     let initialPower = isShield ? 0 : (card.power || 1);
     let initialToughness = card.toughness || 1;
     let firstTurnBonusPower = 0;
+
+    if (owner === 'enemy' && this.currentMapNode?.type !== 'BOSS' && this.currentFloorIndex > 0) {
+      if (!isShield) initialPower += Math.floor(this.currentFloorIndex / 2);
+      initialToughness += this.currentFloorIndex;
+    }
 
     if (owner === 'player') {
       const anthemBonus = this.getEnchantmentBuffTotal();
@@ -881,11 +1088,13 @@ export class MagicSpireEngine {
       isFrozen: false,
       canBypassTaunt: card.key === 'void_stalker',
       firstTurnBonusPower,
-      owner
+      owner,
+      sourceCard: owner === 'player' ? card : undefined
     };
 
     if (owner === 'player') {
       this.playerBoard.push(instance);
+      this.addCharge('SUMMON');
     } else {
       this.enemyBoard.push(instance);
     }
@@ -894,56 +1103,43 @@ export class MagicSpireEngine {
   }
 
   public killCreature(instanceId: string) {
-    const isEnemy = this.enemyBoard.some(c => c.instanceId === instanceId);
-    this.playerBoard = this.playerBoard.filter(c => c.instanceId !== instanceId);
-    this.enemyBoard = this.enemyBoard.filter(c => c.instanceId !== instanceId);
+    const enemy = this.enemyBoard.find(c => c.instanceId === instanceId);
+    const friend = this.playerBoard.find(c => c.instanceId === instanceId);
+    if (!enemy && !friend) return;
 
-    if (isEnemy && this.selectedHeroClass?.id === 'chaos_berserker') {
-      this.healHero('player', 2);
-      this.log('Bloodfrenzy: Slaying an enemy restored 2 HP.');
+    // Splice in place so GameContext references to the boards stay valid
+    const board = enemy ? this.enemyBoard : this.playerBoard;
+    board.splice(board.indexOf((enemy || friend)!), 1);
+    this.addCharge('CREATURE_DIE');
+
+    if (friend?.sourceCard) this.playerGraveyard.push(friend.sourceCard);
+    if (enemy) {
+      this.gainSpark();
+      if (this.selectedHeroClass?.id === 'chaos_berserker') this.healHero('player', 3);
     }
   }
 
-  public damageHero(target: 'player' | 'enemy', amount: number) {
+  public damageHero(target: 'player' | 'enemy', amount: number, piercing: boolean = false) {
     const hero = target === 'player' ? this.playerHero : this.enemyHero;
-    if (hero.currentHp <= 0) return;
+    if (hero.currentHp <= 0 || this.phase === 'FLOOR_WON' || this.phase === 'VICTORY' || this.phase === 'DEFEAT') return;
 
     let damageToHp = amount;
-    if (hero.shield > 0) {
-      if (hero.shield >= damageToHp) {
-        hero.shield -= damageToHp;
-        this.onFloatingEffect?.('shield', `-${damageToHp} BLOCK`, target);
-        this.log(`Shield absorbed ${damageToHp} damage! (${hero.shield} remaining)`);
-        damageToHp = 0;
-      } else {
-        damageToHp -= hero.shield;
-        this.onFloatingEffect?.('shield', `-${hero.shield} SHATTERED`, target);
-        this.log(`Shield absorbed ${hero.shield} damage and shattered!`);
-        hero.shield = 0;
-      }
+    if (hero.shield > 0 && !piercing) {
+      const absorbed = Math.min(hero.shield, damageToHp);
+      hero.shield -= absorbed;
+      damageToHp -= absorbed;
+      this.onFloatingEffect?.('shield', `-${absorbed} BLOCK`, target);
     }
 
     if (damageToHp > 0) {
       hero.currentHp = Math.max(0, hero.currentHp - damageToHp);
       this.onFloatingEffect?.('damage', `-${damageToHp}`, target);
-
-      if (target === 'enemy' && !this.enemyHero.isEnraged && this.enemyHero.currentHp <= Math.floor(this.enemyHero.maxHp / 2) && this.enemyHero.currentHp > 0) {
-        this.enemyHero.isEnraged = true;
-        this.log(`ENRAGE: ${this.enemyHero.name} dropped below 50% HP and entered an Enraged Frenzy!`);
-        sound.playSpell();
-        this.onFloatingEffect?.('damage', 'ENRAGED!', 'enemy');
-        if (this.currentEncounter?.getIntent) {
-          this.enemyHero.intent = this.currentEncounter.getIntent(this.getContext(), this.turn);
-        }
-      }
+      if (target === 'enemy' && this.checkEnrage()) this.refreshIntent();
     }
 
     if (hero.currentHp <= 0) {
-      if (target === 'enemy') {
-        this.handleFloorVictory();
-      } else {
-        this.handleDefeat();
-      }
+      if (target === 'enemy') this.handleFloorVictory();
+      else this.handleDefeat();
     }
   }
 
@@ -961,6 +1157,7 @@ export class MagicSpireEngine {
   public addShieldToHero(target: 'player' | 'enemy', amount: number) {
     const hero = target === 'player' ? this.playerHero : this.enemyHero;
     hero.shield += amount;
+    if (target === 'player') this.addCharge('SHIELD_GAINED');
     this.onFloatingEffect?.('shield', `+${amount} SHIELD`, target);
   }
 
@@ -973,7 +1170,7 @@ export class MagicSpireEngine {
     if (owner === 'player') {
       if (this.playerLibrary.length === 0) {
         if (this.playerGraveyard.length > 0) {
-          this.playerLibrary = [...this.playerGraveyard].sort(() => 0.5 - Math.random());
+          this.playerLibrary = shuffle(this.playerGraveyard);
           this.playerGraveyard = [];
           this.log('Grimoire library reshuffled from crypt.');
         } else {

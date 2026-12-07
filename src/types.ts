@@ -64,6 +64,7 @@ export interface CreatureInstance {
   burnStacks?: number;
   poisonStacks?: number;
   owner: 'player' | 'enemy';
+  sourceCard?: Card; // returns to the crypt when a friendly creature dies
 }
 
 export interface EnemyIntent {
@@ -88,6 +89,7 @@ export interface HeroState {
   poisonStacks?: number;
   intent?: EnemyIntent;
   isEnraged?: boolean;
+  battleMana?: number; // extra max mana for the current battle only
 }
 
 export interface BossAction {
@@ -127,6 +129,13 @@ export interface GameContext {
   inflictBurn: (target: 'player' | 'enemy' | string, stacks: number) => void;
   inflictPoison: (target: 'player' | 'enemy' | string, stacks: number) => void;
   cleanseStatus: (target: 'player' | 'enemy', stacks?: number) => void;
+}
+
+export interface BattleReward {
+  gold: number;
+  skipGold: number;
+  relicName?: string;
+  cards: Card[];
 }
 
 export type GamePhase = 'PLAYER_TURN' | 'ENEMY_TURN' | 'FLOOR_WON' | 'SHOP' | 'VICTORY' | 'DEFEAT';

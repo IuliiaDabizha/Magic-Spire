@@ -32,6 +32,24 @@ export const CARD_DATABASE: Record<string, Omit<Card, 'id'>> = {
       ctx.log('💎 Shattered Mana Crystal: Gained +1 Mana and drew 1 card!');
     }
   },
+  fae_phial: {
+    name: 'Fae Phial',
+    manaCost: 0,
+    type: 'POTION',
+    rarity: 'UNCOMMON',
+    price: 30,
+    subType: 'Phial',
+    artEmoji: '',
+    imageUrl: '/art/fae_phial.png',
+    description: 'Channel the Fae: Gain +1 Mana and heal 5 HP.',
+    spellTarget: 'NONE',
+    onPlay: (_targetId, ctx: GameContext) => {
+      sound.playHeal();
+      ctx.addManaToHero('player', 1);
+      ctx.healHero('player', 5);
+      ctx.log('Drank Fae Phial: +1 Mana and 5 HP.');
+    }
+  },
   aether_surge: {
     name: 'Aether Surge',
     manaCost: 0,
@@ -61,8 +79,9 @@ export const CARD_DATABASE: Record<string, Omit<Card, 'id'>> = {
     spellTarget: 'NONE',
     onPlay: (_targetId, ctx: GameContext) => {
       sound.playSpell();
+      ctx.playerHero.battleMana = (ctx.playerHero.battleMana || 0) + 1;
       ctx.playerHero.maxMana = Math.min(12, ctx.playerHero.maxMana + 1);
-      ctx.playerHero.mana = Math.min(ctx.playerHero.maxMana, ctx.playerHero.mana + 1);
+      ctx.playerHero.mana += 1;
       ctx.log('🌀 Arcane Leyline expanded your permanent Mana capacity by +1 Max Mana!');
     }
   },
@@ -1005,7 +1024,7 @@ export const CARD_DATABASE: Record<string, Omit<Card, 'id'>> = {
     artEmoji: '',
     wardReserveCost: 1,
     wardTrigger: 'ENEMY_ANY_ACTION',
-    description: 'Reserve Ward (Hold >=1 Mana at End Turn): Blasts Enemy Sovereign for 4 dmg & 3 Burn when they act.',
+    description: 'Ward: set it now. When the enemy acts, deals 4 damage and 3 Burn to them.',
     onWardTrigger: (_intent: EnemyIntent, ctx: GameContext) => {
       sound.playSpell();
       ctx.dealDamageToHero('enemy', 4);
@@ -1025,7 +1044,7 @@ export const CARD_DATABASE: Record<string, Omit<Card, 'id'>> = {
     artEmoji: '',
     wardReserveCost: 1,
     wardTrigger: 'ENEMY_ANY_ACTION',
-    description: 'Reserve Ward (Hold >=1 Mana at End Turn): Grants +6 Shield, deals 2 dmg & 3 Poison on Enemy turn.',
+    description: 'Ward: set it now. When the enemy acts, +6 Shield, 2 damage and 3 Poison to them.',
     onWardTrigger: (_intent: EnemyIntent, ctx: GameContext) => {
       sound.playArtifact();
       ctx.addShieldToHero('player', 6);
@@ -1048,7 +1067,7 @@ export const CARD_DATABASE: Record<string, Omit<Card, 'id'>> = {
     maxCharges: 3,
     charges: 1,
     chargeTrigger: 'SPELL_CAST',
-    description: 'Charge Relic (+1 on Spell): Click at 3 Charges -> 4 damage to ALL enemies + 3 Burn!',
+    description: 'Charge Relic (+1 on Spell): Activate at 3 Charges -> 4 damage to ALL enemies + 3 Burn!',
     onActivate: (ctx: GameContext) => {
       sound.playSpell();
       [...ctx.enemyBoard].forEach(c => {
@@ -1073,7 +1092,7 @@ export const CARD_DATABASE: Record<string, Omit<Card, 'id'>> = {
     maxCharges: 3,
     charges: 1,
     chargeTrigger: 'TURN_START',
-    description: 'Charge Relic (+1 on Turn Start): Click at 3 Charges -> Gain +10 Shield & Draw 1 card!',
+    description: 'Charge Relic (+1 on Turn Start): Activate at 3 Charges -> Gain +10 Shield & Draw 1 card!',
     onActivate: (ctx: GameContext) => {
       sound.playArtifact();
       ctx.addShieldToHero('player', 10);
@@ -1153,7 +1172,7 @@ export const CARD_DATABASE: Record<string, Omit<Card, 'id'>> = {
     artEmoji: '',
     wardReserveCost: 1,
     wardTrigger: 'ENEMY_ANY_ACTION',
-    description: 'Vault Reserve Counter (Hold >=1 Mana): Cancels Enemy Spell, Summon or Buff and deals 5 dmg!',
+    description: 'Vault Ward: cancels the enemy’s next spell, summon or buff and deals 5 damage. Against an attack: +5 Shield.',
     onWardTrigger: (intent: EnemyIntent, ctx: GameContext) => {
       sound.playSpell();
       ctx.dealDamageToHero('enemy', 5);
@@ -1181,7 +1200,7 @@ export const CARD_DATABASE: Record<string, Omit<Card, 'id'>> = {
     maxCharges: 3,
     charges: 1,
     chargeTrigger: 'CREATURE_DIE',
-    description: 'Vault Charge Relic (+1 on any Death): Click at 3 Charges -> Heal 5 HP, +1 Mana & 3 Poison!',
+    description: 'Vault Charge Relic (+1 on any Death): Activate at 3 Charges -> Heal 5 HP, +1 Mana & 3 Poison!',
     onActivate: (ctx: GameContext) => {
       sound.playArtifact();
       ctx.healHero('player', 5);
@@ -1205,7 +1224,7 @@ export const CARD_DATABASE: Record<string, Omit<Card, 'id'>> = {
     maxCharges: 3,
     charges: 1,
     chargeTrigger: 'SUMMON',
-    description: 'Vault Charge Relic (+1 per Summon/Ward): Click at 3 Charges -> +2 Mana & +2/+1 to all allies!',
+    description: 'Vault Charge Relic (+1 per Summon/Ward): Activate at 3 Charges -> +2 Mana & +2/+1 to all allies!',
     onActivate: (ctx: GameContext) => {
       sound.playArtifact();
       ctx.addManaToHero('player', 2);
@@ -1484,8 +1503,9 @@ export function upgradeCard(card: Card): Card {
       upgraded.description = '[Ensorcelled 0-Cost] Permanently increase your Max Mana capacity by +2!';
       upgraded.onPlay = (_targetId, ctx: GameContext) => {
         sound.playSpell();
+        ctx.playerHero.battleMana = (ctx.playerHero.battleMana || 0) + 2;
         ctx.playerHero.maxMana = Math.min(12, ctx.playerHero.maxMana + 2);
-        ctx.playerHero.mana = Math.min(ctx.playerHero.maxMana, ctx.playerHero.mana + 2);
+        ctx.playerHero.mana += 2;
         ctx.log('🌀✨ Arcane Leyline+ surged! Permanent Max Mana +2!');
       };
       break;
@@ -1804,11 +1824,11 @@ export const HERO_CLASSES: import('./types').HeroClass[] = [
     name: 'Eldrin',
     title: 'Aether Arcanist',
     avatarEmoji: '🧙‍♂️',
-    avatarUrl: '/portraits/player_arcanist.png',
+    avatarUrl: '/portraits/player_arcanist.png?v=pix',
     description: 'Master of leyline energies, spell combos, and rapid mana ramp.',
     passiveName: 'Arcane Resonance',
     passiveDesc: 'Whenever you cast a spell, gain +1 Shield. Every 3rd spell cast in a turn deals 3 direct bonus damage to the enemy Hero!',
-    startingHp: 24,
+    startingHp: 32,
     startingGold: 50,
     startingRelicKey: 'mana_vault_relic',
     starterDeckKeys: [
@@ -1829,10 +1849,10 @@ export const HERO_CLASSES: import('./types').HeroClass[] = [
     name: 'Lady Valora',
     title: 'Solar Templar',
     avatarEmoji: '🛡️',
-    avatarUrl: '/portraits/player_templar.png',
+    avatarUrl: '/portraits/player_templar.png?v=pix',
     description: 'Impenetrable divine bastion shielded by holy aegis, barriers, and angelic crusaders.',
     passiveName: 'Divine Aegis',
-    passiveDesc: 'Begin combat with 8 Shield barrier. Whenever your Hero is healed, gain an additional +2 Shield!',
+    passiveDesc: 'Begin combat with 8 Shield barrier. Whenever your Hero is healed, gain an additional +2 Shield! Your Shields fade slowly.',
     startingHp: 30,
     startingGold: 40,
     startingRelicKey: 'ring_of_regeneration',
@@ -1854,11 +1874,11 @@ export const HERO_CLASSES: import('./types').HeroClass[] = [
     name: 'Kragmar',
     title: 'Chaos Berserker',
     avatarEmoji: '👺',
-    avatarUrl: '/portraits/player_berserker.png',
+    avatarUrl: '/portraits/player_berserker.png?v=pix',
     description: 'Vicious warlord commanding swift swarms, venomous ambushes, pyre relics, and dragonfire.',
     passiveName: 'Bloodfrenzy',
-    passiveDesc: 'All friendly creatures gain +1 Power during their first turn. Slaying an enemy creature heals your Hero for 2 HP!',
-    startingHp: 26,
+    passiveDesc: 'All friendly creatures gain +1 Power during their first turn. Slaying an enemy creature heals your Hero for 3 HP!',
+    startingHp: 36,
     startingGold: 45,
     startingRelicKey: 'war_horn',
     starterDeckKeys: [

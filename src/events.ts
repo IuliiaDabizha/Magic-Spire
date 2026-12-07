@@ -1,5 +1,5 @@
 import { ShrineEvent } from './types';
-import { instantiateCard, upgradeCard } from './cards';
+import { getRandomRewardCards, instantiateCard, upgradeCard } from './cards';
 import { sound } from './sound';
 
 export const SHRINE_EVENTS: ShrineEvent[] = [
@@ -15,8 +15,11 @@ export const SHRINE_EVENTS: ShrineEvent[] = [
         effect: (engine) => {
           engine.playerHero.maxHp = Math.max(5, engine.playerHero.maxHp - 5);
           engine.playerHero.currentHp = Math.min(engine.playerHero.currentHp, engine.playerHero.maxHp);
-          const mythic = instantiateCard('wrath_of_god');
-          engine.masterDeck.push(mythic);
+          if (engine.masterDeck.some((c: any) => c.key === 'wrath_of_god')) {
+            engine.playerHero.gold += 80;
+            return 'You already know its secret. The monolith pays 80 Gold for your blood (-5 Max HP).';
+          }
+          engine.masterDeck.push(instantiateCard('wrath_of_god'));
           sound.playSpell();
           return 'You bled upon the monolith. Your grimoire absorbed the Wrath of the Spire, but your vitality has permanently waned (-5 Max HP).';
         }
@@ -116,16 +119,11 @@ export const SHRINE_EVENTS: ShrineEvent[] = [
         label: 'Collect a Phial of Spring Water',
         description: 'Add an "Elixir of Vitality" (0-mana, heal 6 HP) to your grimoire.',
         effect: (engine) => {
-          const elixir = instantiateCard('mana_crystal');
-          elixir.name = 'Fae Phial';
-          elixir.description = 'Channel the Fae: Gain +1 Mana and heal 5 HP.';
-          elixir.onPlay = (_t, ctx) => {
-            sound.playArtifact();
-            ctx.addManaToHero('player', 1);
-            ctx.healHero('player', 5);
-            ctx.log('Drank Fae Phial: +1 Mana and restored 5 HP!');
-          };
-          engine.masterDeck.push(elixir);
+          if (engine.masterDeck.some((c: any) => c.key === 'fae_phial')) {
+            engine.healHero('player', 8);
+            return 'You already carry a phial, so you drank instead (+8 HP).';
+          }
+          engine.masterDeck.push(instantiateCard('fae_phial'));
           sound.playArtifact();
           return 'You scooped the luminous nectar into a crystal phial and stored it in your grimoire.';
         }
@@ -174,10 +172,13 @@ export const SHRINE_EVENTS: ShrineEvent[] = [
         description: 'Sacrifice 6 HP to acquire the "Ring of Regeneration" relic.',
         condition: (engine) => engine.playerHero.currentHp > 6,
         effect: (engine) => {
-          engine.damageHero('player', 6);
+          engine.playerHero.currentHp -= 6;
           const ring = instantiateCard('ring_of_regeneration');
+          if (engine.hasArtifact(ring.passiveEffectId)) {
+            engine.playerHero.gold += 60;
+            return 'The altar has no ring you lack; it pays you 60 Gold instead (-6 HP).';
+          }
           engine.activeArtifacts.push(ring);
-          engine.masterDeck.push(ring);
           sound.playArtifact();
           return 'Crimson drops seeped into the altar. An Emerald Ring of Regeneration materialized before you (-6 HP, Gained Relic)!';
         }
@@ -206,18 +207,20 @@ export const SHRINE_EVENTS: ShrineEvent[] = [
     id: 'mirror_of_duality',
     title: 'The Mirror of Arcane Duality',
     icon: '🪞',
-    narration: 'A silver mirror floating in the mist shows an alternate reflection of yourself, holding a duplicated spellbook.',
+    narration: 'A silver mirror floating in the mist shows an alternate reflection of yourself, holding spells you never learned.',
     choices: [
       {
-        label: 'Reach into the Glass (Duplicate a Card)',
-        description: 'Create an exact duplicate of a random card in your deck.',
+        label: 'Reach into the Glass',
+        description: 'Trade 6 HP for a random Ensorcelled card you do not own.',
+        condition: (engine) => engine.playerHero.currentHp > 6,
         effect: (engine) => {
-          if (engine.masterDeck.length === 0) return 'Your deck is empty!';
-          const picked = engine.masterDeck[Math.floor(Math.random() * engine.masterDeck.length)];
-          const copy = { ...picked, id: `${picked.id}_dup_${Date.now()}` };
-          engine.masterDeck.push(copy);
+          const [card] = getRandomRewardCards(1, undefined, engine.masterDeck.map((c: any) => c.key));
+          if (!card) return 'Your reflection has nothing you lack.';
+          engine.playerHero.currentHp -= 6;
+          const upgraded = upgradeCard(card);
+          engine.masterDeck.push(upgraded);
           sound.playSpell();
-          return `Your hands breached the glass! You pulled out an exact copy of [${copy.name}]!`;
+          return `The glass cut deep, but you pulled out [${upgraded.name}] (-6 HP).`;
         }
       },
       {
@@ -230,10 +233,71 @@ export const SHRINE_EVENTS: ShrineEvent[] = [
         }
       }
     ]
+  },
+  {
+    id: 'fallen_champion',
+    title: 'The Fallen Champion',
+    icon: '',
+    narration: 'A knight lies slumped against the stair, still breathing. Their satchel is heavy and their wounds are deep.',
+    choices: [
+      {
+        label: 'Tend their wounds (Lose 4 HP)',
+        description: 'Share your strength. They reward you with +6 Max HP.',
+        condition: (engine) => engine.playerHero.currentHp > 4,
+        effect: (engine) => {
+          engine.playerHero.maxHp += 6;
+          engine.playerHero.currentHp -= 4;
+          sound.playHeal();
+          return 'They press a warm sigil into your palm (+6 Max HP).';
+        }
+      },
+      {
+        label: 'Take the satchel',
+        description: 'Gain 55 Gold. Something in you hardens: lose 3 Max HP.',
+        effect: (engine) => {
+          engine.playerHero.gold += 55;
+          engine.playerHero.maxHp -= 3;
+          engine.playerHero.currentHp = Math.min(engine.playerHero.currentHp, engine.playerHero.maxHp);
+          sound.playCoin();
+          return 'You do not look back (+55 Gold, -3 Max HP).';
+        }
+      }
+    ]
+  },
+  {
+    id: 'storm_well',
+    title: 'The Storm Well',
+    icon: '',
+    narration: 'Lightning coils inside a dry well. It wants somewhere to go.',
+    choices: [
+      {
+        label: 'Drink the storm',
+        description: 'Your Ultimate is fully charged, but lose 5 HP.',
+        condition: (engine) => engine.playerHero.currentHp > 5,
+        effect: (engine) => {
+          engine.playerHero.currentHp -= 5;
+          engine.spark = 8;
+          sound.playUltimate();
+          return 'Your veins crackle. The next battle begins with your Ultimate ready.';
+        }
+      },
+      {
+        label: 'Bottle the sparks',
+        description: 'Gain +8 Shield in your next battle.',
+        effect: (engine) => {
+          engine.pendingNextBattleShield += 8;
+          sound.playArtifact();
+          return 'The bottle hums against your side.';
+        }
+      }
+    ]
   }
 ];
 
+const unseen: ShrineEvent[] = [];
+
+// Cycle through every shrine before repeating one
 export function getRandomShrineEvent(): ShrineEvent {
-  const idx = Math.floor(Math.random() * SHRINE_EVENTS.length);
-  return SHRINE_EVENTS[idx];
+  if (unseen.length === 0) unseen.push(...SHRINE_EVENTS);
+  return unseen.splice(Math.floor(Math.random() * unseen.length), 1)[0];
 }
