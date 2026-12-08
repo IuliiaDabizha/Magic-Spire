@@ -2,11 +2,9 @@ import { MapNode, MapNodeType } from './types';
 
 export interface FloorMap {
   floor: number;
-  steps: MapNode[][]; // 4 steps, each step having an array of nodes
+  steps: MapNode[][]; // 5 steps plus the boss, each step having an array of nodes
   currentNodeId: string | null;
 }
-
-const STEP_0_PRESETS: MapNodeType[] = ['BATTLE', 'EVENT', 'BATTLE'];
 
 function getNodeTitleAndIcon(type: MapNodeType, floor: number): { title: string; icon: string } {
   switch (type) {
@@ -26,109 +24,52 @@ function getNodeTitleAndIcon(type: MapNodeType, floor: number): { title: string;
   }
 }
 
+// Fights are the rule. A Sanctum has only two breathing rows, and they never touch,
+// so no route can offer more than two non-combat stops, or two in a row.
+const FIGHT_ROW: MapNodeType[] = ['BATTLE', 'BATTLE', 'ELITE'];
+const BREATHER_ROW: MapNodeType[] = ['EVENT', 'SHOP', 'BATTLE'];
+const THRESHOLD_ROW: MapNodeType[] = ['CAMPFIRE', 'SHOP', 'ELITE'];
+const STEPS = 5;
+
+function shuffled(types: MapNodeType[]): MapNodeType[] {
+  const pool = [...types];
+  return types.map(() => pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+}
+
+function buildRows(): MapNodeType[][] {
+  const breather = 1 + Math.floor(Math.random() * 2); // second or third row
+  return Array.from({ length: STEPS }, (_, step) => {
+    if (step === 0) return ['BATTLE', 'BATTLE', 'BATTLE'];
+    if (step === STEPS - 1) return shuffled(THRESHOLD_ROW);
+    return shuffled(step === breather ? BREATHER_ROW : FIGHT_ROW);
+  });
+}
+
 export function generateFloorMap(floor: number): FloorMap {
-  const steps: MapNode[][] = [];
-
-  // Step 0: 3 entrance nodes (all available initially)
-  const step0: MapNode[] = [];
-  for (let lane = 0; lane < 3; lane++) {
-    const type = STEP_0_PRESETS[lane];
-    const { title, icon } = getNodeTitleAndIcon(type, floor);
-    step0.push({
-      id: `node_${floor}_0_${lane}`,
-      floor,
-      step: 0,
-      lane,
-      type,
-      title,
-      icon,
-      nextNodes: [],
-      isCompleted: false,
-      isAvailable: true // Players can enter at any of the 3 starting paths
-    });
-  }
-  steps.push(step0);
-
-  // Step 1: 3 midway nodes
-  const step1: MapNode[] = [];
-  for (let lane = 0; lane < 3; lane++) {
-    // Shuffle or alternate slightly based on floor
-    // Campfires appear on alternating Sanctums so a full route cannot chain rests.
-    const types: MapNodeType[] = floor % 2 === 0 ? ['CAMPFIRE', 'ELITE', 'EVENT'] : ['EVENT', 'BATTLE', 'ELITE'];
-    const type = types[lane];
-    const { title, icon } = getNodeTitleAndIcon(type, floor);
-    step1.push({
-      id: `node_${floor}_1_${lane}`,
-      floor,
-      step: 1,
-      lane,
-      type,
-      title,
-      icon,
-      nextNodes: [],
-      isCompleted: false,
-      isAvailable: false
-    });
-  }
-  steps.push(step1);
-
-  // Step 2: 3 pre-boss preparation nodes
-  const step2: MapNode[] = [];
-  for (let lane = 0; lane < 3; lane++) {
-    const types: MapNodeType[] = ['SHOP', 'EVENT', 'ELITE'];
-    const type = types[lane];
-    const { title, icon } = getNodeTitleAndIcon(type, floor);
-    step2.push({
-      id: `node_${floor}_2_${lane}`,
-      floor,
-      step: 2,
-      lane,
-      type,
-      title,
-      icon,
-      nextNodes: [],
-      isCompleted: false,
-      isAvailable: false
-    });
-  }
-  steps.push(step2);
-
-  // Step 3: Boss Node
-  const bossType: MapNodeType = 'BOSS';
-  const { title: bossTitle, icon: bossIcon } = getNodeTitleAndIcon(bossType, floor);
-  const bossNode: MapNode = {
-    id: `node_${floor}_3_0`,
+  const makeNode = (step: number, lane: number, type: MapNodeType): MapNode => ({
+    id: `node_${floor}_${step}_${lane}`,
     floor,
-    step: 3,
-    lane: 1, // centered
-    type: bossType,
-    title: bossTitle,
-    icon: bossIcon,
+    step,
+    lane,
+    type,
+    ...getNodeTitleAndIcon(type, floor),
     nextNodes: [],
     isCompleted: false,
-    isAvailable: false
-  };
-  steps.push([bossNode]);
+    isAvailable: step === 0
+  });
 
-  // Connect edges
-  // Step 0 -> Step 1
-  step0[0].nextNodes = [step1[0].id, step1[1].id];
-  step0[1].nextNodes = [step1[0].id, step1[1].id, step1[2].id];
-  step0[2].nextNodes = [step1[1].id, step1[2].id];
+  const steps = buildRows().map((row, step) => row.map((type, lane) => makeNode(step, lane, type)));
+  const boss = makeNode(steps.length, 1, 'BOSS');
 
-  // Step 1 -> Step 2
-  step1[0].nextNodes = [step2[0].id, step2[1].id];
-  step1[1].nextNodes = [step2[0].id, step2[1].id, step2[2].id];
-  step1[2].nextNodes = [step2[1].id, step2[2].id];
+  // Lanes connect straight ahead plus one diagonal; the middle lane reaches all three
+  for (let s = 0; s < steps.length - 1; s++) {
+    const next = steps[s + 1];
+    steps[s][0].nextNodes = [next[0].id, next[1].id];
+    steps[s][1].nextNodes = [next[0].id, next[1].id, next[2].id];
+    steps[s][2].nextNodes = [next[1].id, next[2].id];
+  }
+  steps[steps.length - 1].forEach(n => (n.nextNodes = [boss.id]));
+  steps.push([boss]);
 
-  // Step 2 -> Step 3 (Boss)
-  step2[0].nextNodes = [bossNode.id];
-  step2[1].nextNodes = [bossNode.id];
-  step2[2].nextNodes = [bossNode.id];
-
-  return {
-    floor,
-    steps,
-    currentNodeId: null
-  };
+  return { floor, steps, currentNodeId: null };
 }
