@@ -1,5 +1,6 @@
 import './style.css';
-import { MagicSpireEngine } from './game';
+import { MagicSpireEngine, SPARK_MAX, ULTIMATES } from './game';
+import { music } from './music';
 import { Card, CreatureInstance, HeroState } from './types';
 import { getAllCardsList, HERO_CLASSES } from './cards';
 import { getCardArtSvg, preloadCardArtwork } from './cardArt';
@@ -10,7 +11,6 @@ import { auth, AVATAR_OPTIONS } from './auth';
 const engine = new MagicSpireEngine();
 let handIsStowed = false;
 let wasArenaScreen = false;
-let previousArenaPhase = '';
 
 // Global Header Elements
 const headerBrandBtn = document.getElementById('header-brand-btn')!;
@@ -163,6 +163,11 @@ const confirmPromptInput = document.getElementById('confirm-prompt-input') as HT
 const confirmBtnCancel = document.getElementById('confirm-btn-cancel') as HTMLButtonElement;
 const confirmBtnOk = document.getElementById('confirm-btn-ok') as HTMLButtonElement;
 
+const enemyIntent = document.getElementById('enemy-intent')!;
+const enemyStatus = document.getElementById('enemy-status')!;
+const playerStatus = document.getElementById('player-status')!;
+const btnUltimate = document.getElementById('btn-ultimate') as HTMLButtonElement;
+
 // Floating Layer
 const floatingLayer = document.getElementById('floating-effects-layer')!;
 
@@ -224,13 +229,13 @@ function getEnemyPortraitUrl(enemy: HeroState): string {
   if (enemy.avatarUrl) return enemy.avatarUrl;
   const n = (enemy.name || '').toLowerCase();
   if (n.includes('goblin')) return '/art/goblin_scout.png';
-  if (n.includes('dryad')) return '/portraits/boss_malakor.png';
+  if (n.includes('dryad')) return '/portraits/boss_malakor.png?v=pix';
   if (n.includes('crypt') || n.includes('revenant')) return '/art/ancient_lich.png';
   if (n.includes('automaton') || n.includes('sentry')) return '/art/obsidian_golem.png';
   if (n.includes('gorgon')) return '/art/deadly_recluse.png';
   if (n.includes('centurion') || n.includes('ironclad')) return '/art/iron_shieldbearer.png';
   if (n.includes('drake')) return '/art/shivan_hellkite.png';
-  return '/portraits/boss_krenko.png';
+  return '/portraits/boss_krenko.png?v=pix';
 }
 
 function triggerTransientClass(el: Element | null, className: string, ms: number = 420) {
@@ -294,6 +299,7 @@ function renderCardElement(
     : card.type === 'ARTIFACT' ? 'Artifact'
     : card.type === 'ENCHANTMENT' ? 'Enchantment'
     : card.type === 'POTION' ? 'Potion'
+    : card.type === 'WARD' ? 'Ward'
     : 'Card';
 
   const fullTypeDisplay = card.subType && card.subType.toLowerCase() !== baseTypeName.toLowerCase()
@@ -379,6 +385,11 @@ function renderCardElement(
   return container;
 }
 
+function statusHtml(burn?: number, poison?: number): string {
+  return (burn ? `<span class="status-badge burn" title="Burn: takes ${burn} damage next turn (blocked by Shield), then loses 1 stack">BURN ${burn}</span>` : '') +
+    (poison ? `<span class="status-badge poison" title="Poison: takes ${poison} damage next turn (ignores Shield), then loses 1 stack">POISON ${poison}</span>` : '');
+}
+
 // --- Creature Battlefield Token Renderer ---
 function renderCreatureToken(
   creature: CreatureInstance,
@@ -386,18 +397,16 @@ function renderCreatureToken(
   isNew: boolean,
   justTapped: boolean
 ): HTMLElement {
-  const cardData = getAllCardsList().find(card =>
-    (creature.key && card.key === creature.key) || card.name === creature.name
-  ) || {
+  // Friendly tokens show the card that was played; enemies describe only themselves
+  const cardData: Card = creature.sourceCard || {
     id: creature.instanceId,
-    key: creature.key,
     name: creature.name,
     manaCost: 0,
-    type: 'CREATURE' as const,
-    rarity: 'COMMON' as const,
+    type: 'CREATURE',
+    rarity: 'COMMON',
     price: 0,
-    power: creature.basePower,
-    toughness: creature.maxToughness,
+    power: creature.power,
+    toughness: creature.currentToughness,
     keywords: creature.keywords,
     description: creature.keywords.join(', ') || 'A creature on the battlefield.',
     artEmoji: creature.artEmoji,
@@ -439,6 +448,8 @@ function renderCreatureToken(
       : (isShield ? `<div class="token-state-pip guard-pip" title="Defender Shield Guard">GUARD</div>` : ''));
 
   if (stateTag) token.insertAdjacentHTML('afterbegin', stateTag);
+  const ailments = statusHtml(creature.burnStacks, creature.poisonStacks);
+  if (ailments) token.insertAdjacentHTML('beforeend', `<div class="token-ailments">${ailments}</div>`);
 
   token.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -480,14 +491,11 @@ function updateUI() {
   document.body.classList.toggle('arena-active', engine.currentScreen === 'ARENA');
 
   if (engine.currentScreen === 'ARENA') {
-    if (!wasArenaScreen || previousArenaPhase !== engine.phase) {
-      handIsStowed = engine.phase !== 'PLAYER_TURN';
-    }
+    if (!wasArenaScreen) handIsStowed = false;
     wasArenaScreen = true;
   } else {
     wasArenaScreen = false;
   }
-  previousArenaPhase = engine.phase;
 
   screenMainMenu.style.display = engine.currentScreen === 'MAIN_MENU' ? 'flex' : 'none';
   screenClassSelect.style.display = engine.currentScreen === 'CLASS_SELECT' ? 'flex' : 'none';
@@ -524,6 +532,12 @@ function updateUI() {
     renderShop();
   }
 
+  const screen = engine.currentScreen;
+  music.setMood(screen === 'ARENA'
+    ? (engine.currentMapNode?.type === 'BOSS' || engine.currentMapNode?.type === 'ELITE' ? 'boss' : 'combat')
+    : (screen === 'MAIN_MENU' || screen === 'CLASS_SELECT' ? 'menu' : 'map'));
+
+  if (screen === 'MAP' && engine.pendingReward && !rewardModalOpen) showRewardModal();
 }
 
 // --- Class Selection Renderer ---
@@ -542,7 +556,7 @@ function renderClassSelect() {
     card.innerHTML = `
       <div class="class-banner-crest"></div>
       <div class="class-avatar-frame">
-        <img src="${heroClass.avatarUrl || '/portraits/player_arcanist.png'}" alt="${heroClass.title}" class="class-avatar-portrait-img" />
+        <img src="${heroClass.avatarUrl || '/portraits/player_arcanist.png?v=pix'}" alt="${heroClass.title}" class="class-avatar-portrait-img" />
       </div>
       <h2 class="class-title">${heroClass.title}</h2>
       <h4 class="class-subtitle">${heroClass.name}</h4>
@@ -552,6 +566,7 @@ function renderClassSelect() {
         <span class="passive-badge"><img src="/icons/mana.png" class="mini-icon" alt="" /> PASSIVE TRAIT</span>
         <strong>${heroClass.passiveName}</strong>
         <p>${heroClass.passiveDesc}</p>
+        <p><strong>Ultimate — ${ULTIMATES[heroClass.id].name}:</strong> ${ULTIMATES[heroClass.id].desc}</p>
       </div>
 
       <div class="class-stats-row">
@@ -647,12 +662,12 @@ function renderMap() {
   mapNodesContainer.innerHTML = '';
   lastMapNodeElements.clear();
 
-  const stepLabels = ['STEP I — GATE', 'STEP II — ASCENT', 'STEP III — SANCTUM APPROACH', 'SANCTUM APEX — ARCHON'];
+  const stepLabels = ['I — GATE', 'II — ASCENT', 'III — HALLS', 'IV — HEIGHTS', 'V — THRESHOLD', 'ARCHON'];
 
   for (let s = engine.floorMap.steps.length - 1; s >= 0; s--) {
     const stepNodes = engine.floorMap.steps[s];
     const stepRow = document.createElement('div');
-    stepRow.className = `map-step-row ${s === 3 ? 'boss-row' : ''}`;
+    stepRow.className = `map-step-row ${stepNodes[0].type === 'BOSS' ? 'boss-row' : ''}`;
 
     const stepBadge = document.createElement('div');
     stepBadge.className = 'map-step-badge';
@@ -719,21 +734,23 @@ function renderCampfire() {
 
 // --- Passives Tray Helper ---
 function renderPassivesTray(trayEl: HTMLElement, listEl: HTMLElement) {
-  const passives = [...engine.activeArtifacts, ...engine.activeEnchantments];
-  if (passives.length > 0) {
-    trayEl.style.display = 'flex';
-    listEl.innerHTML = '';
-    passives.forEach(item => {
-      const chip = document.createElement('div');
-      chip.className = `passive-chip ${item.type.toLowerCase()}`;
-      chip.title = `${item.name}: ${item.description}`;
-      const chipImg = item.imageUrl || '/icons/shield.png';
-      chip.innerHTML = `<img src="${chipImg}" class="chip-icon" alt="" /> <strong>${item.name}</strong>`;
-      listEl.appendChild(chip);
-    });
-  } else {
-    trayEl.style.display = 'none';
-  }
+  const wards = engine.currentScreen === 'ARENA' ? engine.activeWards : [];
+  const passives = [...engine.activeArtifacts, ...engine.activeEnchantments, ...wards];
+  trayEl.style.display = passives.length > 0 ? 'flex' : 'none';
+  listEl.innerHTML = '';
+  passives.forEach(item => {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    const max = item.maxCharges || 3;
+    const ready = !!item.isChargeRelic && (item.charges || 0) >= max && engine.currentScreen === 'ARENA' && engine.phase === 'PLAYER_TURN';
+    chip.className = `passive-chip ${item.type.toLowerCase()} ${ready ? 'ready' : ''}`;
+    chip.title = `${item.name}: ${item.description}`;
+    const chipImg = item.imageUrl || '/icons/shield.png';
+    const note = item.isChargeRelic ? (ready ? 'USE!' : `${item.charges || 0}/${max}`) : (item.type === 'WARD' ? 'ARMED' : '');
+    chip.innerHTML = `<img src="${chipImg}" class="chip-icon" alt="" /> <strong>${item.name}</strong>${note ? `<span class="chip-note">${note}</span>` : ''}`;
+    if (ready) chip.addEventListener('click', () => engine.activateRelic(item.id));
+    listEl.appendChild(chip);
+  });
 }
 
 // --- Combat Arena Renderer ---
@@ -772,12 +789,16 @@ function renderArena() {
       showTurnBanner(`TURN ${engine.turn} — YOUR MOVE`, 'player');
     } else if (engine.phase === 'ENEMY_TURN') {
       showTurnBanner(`ADVERSARY ACTS...`, 'enemy');
+    } else if (engine.phase === 'FLOOR_WON') {
+      showTurnBanner(`${engine.enemyHero.name.split(',')[0].toUpperCase()} DEFEATED!`, 'start');
+      arenaTurnBanner?.classList.add('active');
     }
   }
 
   renderPassivesTray(activePassivesTray, activePassivesList);
 
-  enemyName.innerText = engine.enemyHero.name;
+  const [foeName, ...foeTitle] = engine.enemyHero.name.split(', ');
+  enemyName.innerHTML = `${foeName}<small class="foe-title">${foeTitle.join(', ')}</small>`;
   const enemyImg = getEnemyPortraitUrl(engine.enemyHero);
   enemyAvatar.innerHTML = `<img src="${enemyImg}" alt="${engine.enemyHero.name}" class="avatar-portrait-img" />`;
   const enemyPct = Math.max(0, (engine.enemyHero.currentHp / engine.enemyHero.maxHp) * 100);
@@ -796,6 +817,25 @@ function renderArena() {
   }
 
   enemyEnrageBadge.style.display = engine.enemyHero.isEnraged ? 'inline-block' : 'none';
+  enemyStatus.innerHTML = statusHtml(engine.enemyHero.burnStacks, engine.enemyHero.poisonStacks);
+  playerStatus.innerHTML = statusHtml(engine.playerHero.burnStacks, engine.playerHero.poisonStacks);
+
+  const intent = engine.enemyHero.intent;
+  enemyIntent.style.display = intent ? 'block' : 'none';
+  if (intent) {
+    enemyIntent.className = `enemy-intent intent-${intent.type.toLowerCase()}`;
+    enemyIntent.innerHTML = `<span class="intent-kind">NEXT: ${intent.type}</span> ${intent.label}`;
+  }
+
+  const ultimate = ULTIMATES[engine.selectedHeroClass?.id || ''];
+  if (ultimate) {
+    const full = engine.spark >= SPARK_MAX;
+    btnUltimate.disabled = !full || engine.phase !== 'PLAYER_TURN';
+    btnUltimate.classList.toggle('ready', full);
+    btnUltimate.style.setProperty('--spark', `${(engine.spark / SPARK_MAX) * 100}%`);
+    btnUltimate.innerText = full ? `${ultimate.name}! [U]` : `${ultimate.name} ${engine.spark}/${SPARK_MAX}`;
+    btnUltimate.title = `${ultimate.desc} Charges by playing cards and slaying creatures.`;
+  }
 
   const hasTaunt = engine.enemyBoard.some(c => c.keywords.includes('TAUNT') || c.keywords.includes('DEFENDER'));
   const attackerBypass = engine.selectedAttacker && (engine.selectedAttacker.keywords.includes('FLYING') || !!engine.selectedAttacker.canBypassTaunt);
@@ -818,7 +858,7 @@ function renderArena() {
   }
 
   playerName.innerText = engine.playerHero.name;
-  const playerImg = engine.playerHero.avatarUrl || auth.getCurrentUser().avatar || '/portraits/player_arcanist.png';
+  const playerImg = engine.playerHero.avatarUrl || auth.getCurrentUser().avatar || '/portraits/player_arcanist.png?v=pix';
   playerAvatar.innerHTML = `<img src="${playerImg}" alt="${engine.playerHero.name}" class="avatar-portrait-img" />`;
   const playerPct = Math.max(0, (engine.playerHero.currentHp / engine.playerHero.maxHp) * 100);
   playerHpFill.style.width = `${playerPct}%`;
@@ -1081,13 +1121,49 @@ function openModal(title: string, subtitle: string, renderContent: (container: H
   };
 }
 
+let modalOnClose: (() => void) | null = null;
+
 function closeModal() {
   modalOverlay.style.display = 'none';
+  const hook = modalOnClose;
+  modalOnClose = null;
+  hook?.();
+}
+
+// --- Post-Battle Draft ---
+let rewardModalOpen = false;
+
+function showRewardModal() {
+  const reward = engine.pendingReward;
+  if (!reward) return;
+  rewardModalOpen = true;
+
+  const finish = (cardId: string | null) => {
+    rewardModalOpen = false;
+    modalOnClose = null;
+    modalOverlay.style.display = 'none';
+    engine.claimReward(cardId);
+  };
+
+  openModal(
+    'Victory Spoils',
+    `+${reward.gold} Gold${reward.relicName ? ` and the relic ${reward.relicName}` : ''}. Draft one card, or skip for ${reward.skipGold} more Gold.`,
+    (container) => {
+      const grid = document.createElement('div');
+      grid.className = 'modal-cards-grid reward-grid';
+      reward.cards.forEach(card => grid.appendChild(renderCardElement(card, { onClick: () => finish(card.id) })));
+      container.appendChild(grid);
+    }
+  );
+  modalBtnAction.innerText = `Skip (+${reward.skipGold} Gold)`;
+  modalBtnAction.onclick = () => finish(null);
+  modalOnClose = () => finish(null);
 }
 
 modalCloseBtn.addEventListener('click', closeModal);
 modalOverlay.addEventListener('click', (e) => {
-  if (e.target === modalOverlay) closeModal();
+  // A stray click must not throw away the draft
+  if (e.target === modalOverlay && !rewardModalOpen) closeModal();
 });
 modalAuth.addEventListener('click', (e) => {
   if (e.target === modalAuth) closeAuthModal();
@@ -1098,7 +1174,7 @@ function showCardCodexModal() {
   preloadCardArtwork();
   modalOverlay.style.display = 'flex';
   modalTitle.innerText = 'Archive of Arcane Cards & Arts';
-  modalSubtitle.innerText = 'Examine all 49 illustrated cards, their mana costs, and tactical keywords:';
+  
   modalTabs.style.display = 'flex';
   modalBtnAction.innerText = 'Close Archive';
   modalBtnAction.onclick = closeModal;
@@ -1106,6 +1182,7 @@ function showCardCodexModal() {
   const allCards = getAllCardsList();
 
   function renderCategory(filter: string) {
+    modalSubtitle.innerText = `${allCards.length} cards. Vault Gold: ${auth.getVaultGold()} (earned by finishing runs; unlocked cards appear in shops and drafts).`;
     modalBody.innerHTML = '';
     const grid = document.createElement('div');
     grid.className = 'modal-cards-grid';
@@ -1116,6 +1193,21 @@ function showCardCodexModal() {
         : allCards.filter(c => c.type === filter));
     filtered.forEach(card => {
       const el = renderCardElement(card);
+      if (card.unlockRequired && !auth.isCardUnlocked(card.key!)) {
+        const cost = card.unlockCost || 50;
+        const btn = document.createElement('button');
+        btn.className = 'btn-vintage-buy';
+        btn.disabled = auth.getVaultGold() < cost;
+        btn.innerText = `Unlock (${cost} Vault Gold)`;
+        btn.addEventListener('click', () => {
+          if (auth.purchaseCardUnlock(card.key!, cost)) {
+            sound.playUpgrade();
+            renderCategory(filter);
+          }
+        });
+        el.classList.add('vault-locked');
+        el.appendChild(btn);
+      }
       grid.appendChild(el);
     });
     modalBody.appendChild(grid);
@@ -1226,7 +1318,7 @@ function showHowToPlayModal() {
             <ul class="guide-rule-list">
               <li><strong>Aether Arcanist:</strong> Gains +1 Shield per spell. Every 3rd spell in a turn deals 3 direct damage!</li>
               <li><strong>Solar Templar:</strong> Starts battle with 8 Shield. Healing in combat adds +2 bonus Shield.</li>
-              <li><strong>Chaos Berserker:</strong> Newly summoned units gain +1 Power on their first turn. Kills heal +2 HP.</li>
+              <li><strong>Chaos Berserker:</strong> Newly summoned units gain +1 Power on their first turn. Kills heal +3 HP.</li>
             </ul>
           </div>
 
@@ -1251,7 +1343,12 @@ function showHowToPlayModal() {
             <ul class="guide-rule-list">
               <li><strong>Ensorcelled (+):</strong> Campfire forging raises creature +2/+2 and upgrades spell values/costs.</li>
               <li><strong>Deck Thinning:</strong> Burning weak cards at the Bazaar helps you draw your strongest threats every hand.</li>
-              <li><strong>Adversary Intents:</strong> Read the Next Intent bar to know whether to raise Shields or push lethal!</li>
+              <li><strong>Adversary Intents:</strong> Read the NEXT banner to know whether to raise Shields or push lethal!</li>
+              <li><strong>Burn / Poison:</strong> Damage each turn, then fade by 1. Shields stop Burn, not Poison.</li>
+              <li><strong>Shields:</strong> Halve at the start of each turn (the Solar Templar only loses a quarter).</li>
+              <li><strong>Wards &amp; Charge Relics:</strong> Wards spring when the enemy acts. Click a full relic to use it.</li>
+              <li><strong>Ultimate:</strong> Play cards and slay creatures to charge it.</li>
+              <li><strong>Keys:</strong> 1-8 play a card, E end turn, U ultimate, M music, Esc cancel.</li>
             </ul>
           </div>
         </div>
@@ -1596,6 +1693,7 @@ function showVictoryModal() {
     deckSize: engine.masterDeck.length,
     goldLeft: engine.playerHero.gold
   });
+  auth.addVaultGold(150);
   syncHeaderProfile();
 
   openModal(
@@ -1606,7 +1704,7 @@ function showVictoryModal() {
         <div class="outcome-summary-box">
           <p class="victory-title">Glorious Ascension!</p>
           <p class="outcome-desc">Master Grimoire: ${engine.masterDeck.length} Cards | Final Gold: <img src="/icons/gold.png" class="mini-icon" alt="" /> ${engine.playerHero.gold}</p>
-          <p class="outcome-score">Recorded Score: <strong>${score} pts</strong></p>
+          <p class="outcome-score">Recorded Score: <strong>${score} pts</strong> · +150 Vault Gold</p>
         </div>
       `;
     },
@@ -1614,6 +1712,7 @@ function showVictoryModal() {
       engine.setScreen('MAIN_MENU');
     }
   );
+  modalOnClose = () => engine.setScreen('MAIN_MENU');
 }
 
 function showDefeatModal() {
@@ -1626,6 +1725,8 @@ function showDefeatModal() {
     deckSize: engine.masterDeck.length,
     goldLeft: engine.playerHero.gold
   });
+  const vaultEarned = 10 + engine.currentFloorIndex * 20;
+  auth.addVaultGold(vaultEarned);
   syncHeaderProfile();
 
   openModal(
@@ -1636,7 +1737,7 @@ function showDefeatModal() {
         <div class="outcome-summary-box">
           <p class="defeat-title">The Spire Claims Another</p>
           <p class="outcome-desc">The ancient trials proved overwhelming. Reconstitute your spellbook and ascend anew.</p>
-          <p class="outcome-score">Run Score: <strong>${score} pts</strong> recorded to your Profile.</p>
+          <p class="outcome-score">Run Score: <strong>${score} pts</strong> recorded to your Profile. +${vaultEarned} Vault Gold.</p>
         </div>
       `;
     },
@@ -1644,6 +1745,7 @@ function showDefeatModal() {
       engine.setScreen('MAIN_MENU');
     }
   );
+  modalOnClose = () => engine.setScreen('MAIN_MENU');
 }
 
 // ==================== EVENT LISTENERS ====================
@@ -1755,11 +1857,24 @@ playerAvatar.addEventListener('click', (e) => {
   }
 });
 
+btnUltimate.addEventListener('click', () => engine.useUltimate());
+window.addEventListener('pointerdown', () => music.start(), { once: true });
+
 window.addEventListener('keydown', (e) => {
+  if (e.target instanceof HTMLInputElement) return;
+  if (e.key.toLowerCase() === 'm') music.toggle();
+
+  const modalUp = [modalOverlay, modalAuth, modalConfirm, modalEvent].some(m => m.style.display === 'flex');
+  if (engine.currentScreen === 'ARENA' && !modalUp && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (e.key.toLowerCase() === 'e') engine.endTurn();
+    else if (e.key.toLowerCase() === 'u') engine.useUltimate();
+    else if (/^[1-8]$/.test(e.key)) engine.playCardFromHand(Number(e.key) - 1);
+  }
+
   if (e.key === 'Escape') {
     engine.cancelTargeting();
     if (modalConfirm.style.display === 'flex') modalConfirm.style.display = 'none';
-    if (modalOverlay.style.display === 'flex') closeModal();
+    if (modalOverlay.style.display === 'flex' && !rewardModalOpen) closeModal();
     if (modalAuth.style.display === 'flex') closeAuthModal();
   }
 });
@@ -1818,4 +1933,5 @@ engine.onStateChange = () => {
 syncHeaderProfile();
 updateUI();
 initAmbientParticles();
+document.getElementById("codex-count")!.textContent = String(getAllCardsList().length);
 window.setTimeout(() => preloadCardArtwork(), 250);

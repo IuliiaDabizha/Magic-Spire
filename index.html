@@ -45,7 +45,7 @@
 
       <div class="header-right-actions">
         <div class="header-player-pill" id="header-btn-account" title="Career Stats & Past Runs">
-          <img id="header-player-avatar" src="/portraits/player_arcanist.png" alt="Player Portrait" class="header-avatar-img" />
+          <img id="header-player-avatar" src="/portraits/player_arcanist.png?v=pix" alt="Player Portrait" class="header-avatar-img" />
           <div class="header-player-info">
             <span id="header-player-name" class="header-player-name">Archmage</span>
             <span id="header-player-score" class="header-player-score"><img src="/icons/gold.png" class="mini-icon" alt="" /> Best: 0</span>
@@ -89,7 +89,7 @@
             <div class="menu-subgrid-2x2">
               <button id="menu-btn-codex" class="btn-menu-option">
                 <img src="/icons/book.png" class="btn-menu-icon" alt="" />
-                <span>Grimoire Codex (49)</span>
+                <span>Grimoire Codex (<span id="codex-count"></span>)</span>
               </button>
 
               <button id="menu-btn-scores" class="btn-menu-option">
@@ -111,7 +111,7 @@
 
           <!-- Centered Active Hero Bar -->
           <div class="menu-player-ribbon">
-            <img id="menu-user-avatar" src="/portraits/player_arcanist.png" alt="Planeswalker Avatar" class="menu-player-avatar" />
+            <img id="menu-user-avatar" src="/portraits/player_arcanist.png?v=pix" alt="Planeswalker Avatar" class="menu-player-avatar" />
             <div class="menu-player-details">
               <span class="player-rank-sub">ACTIVE PLANESWALKER</span>
               <strong id="menu-user-display" class="player-name-text">Archmage Guest</strong>
@@ -240,12 +240,13 @@
         <div class="hero-rostrum enemy-rostrum" id="enemy-hero-banner">
           <div class="hero-portrait-group">
             <div id="enemy-avatar" class="hero-avatar portrait-frame" title="Click to attack enemy sovereign">
-              <img src="/portraits/boss_krenko.png" alt="Enemy Sovereign" class="avatar-portrait-img" />
+              <img src="/portraits/boss_krenko.png?v=pix" alt="Enemy Sovereign" class="avatar-portrait-img" />
             </div>
             <div class="hero-meta-group">
               <div class="hero-title-row">
                 <h3 id="enemy-name">Krenko, Goblin Chieftain</h3>
                 <span id="enemy-enrage-badge" class="enrage-tag" style="display: none;">ENRAGED</span>
+                <span id="enemy-status" class="status-badges"></span>
               </div>
               <div class="hp-gauge-container">
                 <div id="enemy-hp-fill" class="hp-gauge-fill enemy-hp-color" style="width: 100%;"></div>
@@ -259,6 +260,7 @@
               <img src="/icons/shield.png" class="mini-icon" alt="" />
               <span id="enemy-shield-text">0</span>
             </div>
+            <div id="enemy-intent" class="enemy-intent" aria-live="polite"></div>
             <span class="rostrum-subtext" id="enemy-role-label">Spire Adversary</span>
           </div>
         </div>
@@ -279,6 +281,7 @@
               <button id="btn-channel-mana" class="btn-channel-energy" title="Channel extra mana once per turn (+1 free, or +2 for 10 Gold)">
                 <img src="/icons/mana.png" class="mini-icon" alt="" /> Channel Mana
               </button>
+              <button id="btn-ultimate" class="btn-ultimate" type="button"></button>
               <button id="btn-end-turn" class="btn-end-turn-action">
                 <span>END TURN</span>
               </button>
@@ -295,10 +298,11 @@
           <div class="hero-rostrum player-rostrum" id="player-hero-banner">
             <div class="player-pedestal-top">
               <div id="player-avatar" class="hero-avatar portrait-frame" title="Your Planeswalker">
-                <img src="/portraits/player_arcanist.png" alt="Planeswalker" class="avatar-portrait-img" />
+                <img src="/portraits/player_arcanist.png?v=pix" alt="Planeswalker" class="avatar-portrait-img" />
               </div>
               <div class="hero-meta-group">
                 <h3 id="player-name">Planeswalker</h3>
+                <span id="player-status" class="status-badges"></span>
                 <div class="hp-gauge-container player-hp-bar">
                   <div id="player-hp-fill" class="hp-gauge-fill player-hp-color" style="width: 100%;"></div>
                   <span id="player-hp-text" class="hp-gauge-readout"><img src="/icons/hp.png" class="mini-icon" alt="" /> 25 / 25 HP</span>
@@ -348,7 +352,7 @@
         <header class="shop-merchant-header">
           <div class="merchant-profile-card">
             <div class="merchant-portrait-wrapper">
-              <img src="/portraits/npc_merchant.png" alt="Grimvald the Merchant" class="merchant-portrait-img" />
+              <img src="/portraits/npc_merchant.png?v=pix" alt="Grimvald the Merchant" class="merchant-portrait-img" />
             </div>
             <div class="merchant-speech">
               <h2>Grimvald's Arcane Curio Vault</h2>

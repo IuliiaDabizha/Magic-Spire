@@ -99,7 +99,7 @@ html, body {
 
 body.fantasy-game-theme {
   background-color: #161013;
-  background-image: url('/backgrounds/main_menu_bg.jpg');
+  background-image: url('/backgrounds/main_menu_bg.jpg?v=pix');
   background-size: cover;
   background-position: center;
   background-attachment: fixed;
@@ -926,7 +926,7 @@ body.fantasy-game-theme {
 .spire-map-view {
   display: flex;
   flex-direction: column;
-  background: url('/backgrounds/map_desk_bg.jpg') center/cover no-repeat;
+  background: url('/backgrounds/map_desk_bg.jpg?v=pix') center/cover no-repeat;
 }
 
 .map-table-frame {
@@ -1187,7 +1187,7 @@ img.legend-mini,
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: url('/backgrounds/campfire_haven_bg.jpg') center/cover no-repeat;
+  background: url('/backgrounds/campfire_haven_bg.jpg?v=pix') center/cover no-repeat;
 }
 
 .campfire-haven-panel {
@@ -1265,7 +1265,7 @@ img.legend-mini,
 .combat-arena-view {
   display: flex;
   flex-direction: column;
-  background: url('/backgrounds/arena_sanctum_bg.jpg') center/cover no-repeat;
+  background: url('/backgrounds/arena_sanctum_bg.jpg?v=pix') center/cover no-repeat;
 }
 
 .arena-grand-chamber {
@@ -2200,7 +2200,7 @@ img.legend-mini,
   align-items: center;
   justify-content: center;
   padding: 14px 24px;
-  background: url('/backgrounds/merchant_bazaar_bg.jpg') center/cover no-repeat;
+  background: url('/backgrounds/merchant_bazaar_bg.jpg?v=pix') center/cover no-repeat;
 }
 
 .shop-bazaar-frame {
@@ -3145,4 +3145,137 @@ body.arena-active #screen-arena { height: 100vh; }
   .player-rostrum .pedestal-mini-row { gap: 3px; }
   .player-rostrum .pedestal-piles-row { gap: 3px; }
   .player-rostrum .pile-chip { padding: 2px 3px; font-size: 0.5rem; }
+}
+
+/* ===== Combat depth: intents, ailments, wards, relic charges, ultimate ===== */
+.enemy-intent {
+  max-width: 340px; padding: 6px 12px; border: 2px solid #8c1f1c; border-radius: 6px;
+  background: #f3e4c2; color: #2f2017; font-size: 0.82rem; font-weight: 700; line-height: 1.25; text-align: center;
+}
+.enemy-intent .intent-kind { display: block; font-size: 0.62rem; letter-spacing: 0.12em; opacity: 0.7; }
+.enemy-intent.intent-attack, .enemy-intent.intent-special { background: #7f1d1d; color: #fff3da; border-color: #f59e0b; }
+.status-badges { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.status-badge { padding: 1px 6px; border-radius: 4px; font-size: 0.65rem; font-weight: 800; color: #fff; }
+.status-badge.burn { background: #c2410c; }
+.status-badge.poison { background: #3f7d20; }
+.token-ailments { position: absolute; left: 0; right: 0; top: 42%; display: flex; justify-content: center; gap: 3px; z-index: 5; pointer-events: none; }
+button.passive-chip { font: inherit; cursor: default; }
+.chip-note { margin-left: 4px; font-size: 0.65rem; font-weight: 800; opacity: 0.85; }
+button.passive-chip.ready { cursor: pointer; animation: ready-pulse 1s ease-in-out infinite alternate; }
+.btn-ultimate {
+  padding: 8px 14px; border: 2px solid #b8862b; border-radius: 6px; cursor: pointer; font-weight: 800; font-size: 0.78rem; color: #fff3da;
+  background: linear-gradient(90deg, #6d28d9 var(--spark, 0%), #2f2017 var(--spark, 0%));
+}
+.btn-ultimate:disabled { cursor: default; opacity: 0.85; }
+.btn-ultimate.ready:not(:disabled) { animation: ready-pulse 0.8s ease-in-out infinite alternate; }
+@keyframes ready-pulse { from { box-shadow: 0 0 2px #f59e0b; } to { box-shadow: 0 0 14px 4px #f59e0b; } }
+.vault-locked > .vintage-card { filter: grayscale(0.75); }
+.reward-grid { justify-content: center; }
+.reward-grid .vintage-card { cursor: pointer; }
+
+/* Six-row expedition map */
+.map-step-row { gap: 10px; }
+.map-canvas-wrap { overflow-y: auto; }
+.map-nodes-container { min-height: 430px; }
+.map-canvas-wrap { overflow-x: hidden; }
+.map-step-nodes { min-width: 0; gap: 8px; }
+.map-node-item { min-width: 0; flex: 0 1 auto; }
+.map-node-name { min-width: 0; white-space: normal; }
+
+/* ===== Fit every screen: sizes follow the window height ===== */
+.foe-title { display: block; margin-top: 2px; font-size: 0.82em; opacity: 0.75; }
+.vintage-card-title { white-space: normal; overflow: visible; text-overflow: clip; font-size: 0.86rem; line-height: 0.85; overflow-wrap: normal; }
+.vintage-card-header { min-height: 29px; }
+.vintage-art-window img { image-rendering: auto; }
+.reward-grid { display: flex; flex-wrap: wrap; justify-content: center; }
+.reward-grid > .shop-card-item { width: 156px; }
+.map-nodes-container { min-height: 0; }
+
+@media (min-width: 768px) {
+  body.arena-active {
+    --token-h: clamp(116px, 22vh, 210px);
+    --token-w: calc(var(--token-h) * 0.66);
+    --hand-h: clamp(166px, 27vh, 244px);
+  }
+  body.arena-active .arena-grand-chamber,
+  body.arena-active .arena-grand-chamber.hand-stowed {
+    grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+    overflow: hidden;
+  }
+  body.arena-active .arena-control-strip { position: relative; top: auto; left: auto; width: auto; transform: none; grid-row: 2; grid-column: 1; }
+  body.arena-active .enemy-mat,
+  body.arena-active .player-mat { min-height: 0; padding: 6px clamp(236px, 20vw, 290px); flex-wrap: nowrap; }
+  body.arena-active .player-mat { grid-row: 3; }
+  body.arena-active .player-rostrum { grid-row: 3 / 5; align-self: end; margin: 6px 12px; }
+  body.arena-active .hand-shelf-zone {
+    position: relative; grid-row: 4; grid-column: 1; left: auto; bottom: auto; z-index: 16;
+    width: auto; height: calc(var(--hand-h) + 10px); margin-left: clamp(236px, 20vw, 290px);
+    padding: 4px 8px 6px; gap: 6px; overflow: visible; justify-content: center;
+  }
+  body.arena-active .arena-bottom-dock.hand-stowed .hand-shelf-zone { display: none; }
+  body.arena-active .hand-stowed-message,
+  body.arena-active .arena-bottom-dock.hand-stowed .hand-stowed-message {
+    position: relative; grid-row: 4; grid-column: 1; left: auto; width: auto; height: 44px; margin-left: clamp(236px, 20vw, 290px);
+  }
+
+  /* Hand: the whole card is visible; hovering enlarges it to read */
+  body.arena-active .hand-shelf-zone > .shop-card-item { flex: 0 1 calc(var(--hand-h) * 0.62); width: auto; min-width: 0; }
+  body.arena-active .hand-shelf-zone .vintage-card { width: 100%; height: var(--hand-h); transform-origin: bottom center; }
+  body.arena-active .hand-shelf-zone .vintage-card:hover { transform: scale(1.4); z-index: 60; }
+  body.arena-active .hand-shelf-zone .vintage-art-window { height: calc(var(--hand-h) * 0.32); }
+  body.arena-active .hand-shelf-zone .vintage-card-textbox { flex: 1; min-height: 0; overflow: hidden; }
+
+  /* Battlefield tokens: picture and stats; the rules text is on hover */
+  body.arena-active .battlefield-mat .battlefield-card { width: var(--token-w); height: var(--token-h); flex: 0 0 var(--token-w); padding: 4px; }
+  body.arena-active .battlefield-card .vintage-type-ribbon,
+  body.arena-active .battlefield-card .vintage-card-description,
+  body.arena-active .battlefield-card .vintage-mana-seal { display: none; }
+  body.arena-active .battlefield-card .vintage-card-header { min-height: 24px; padding: 1px 2px; margin-bottom: 2px; }
+  body.arena-active .battlefield-card .vintage-card-title { font-size: 0.74rem; text-align: center; }
+  body.arena-active .battlefield-card .vintage-art-window { flex: 1; height: auto; min-height: 0; }
+  body.arena-active .battlefield-card .vintage-card-textbox { flex: 0 0 auto; min-height: 0; padding: 1px; overflow: hidden; }
+  body.arena-active .battlefield-card .vintage-card-textbox:not(:has(.vintage-keyword-tag)) { display: none; }
+  body.arena-active .battlefield-card .vintage-keywords-row { flex-wrap: wrap; justify-content: center; gap: 1px; margin: 0; }
+  body.arena-active .battlefield-card .vintage-keyword-tag { font-size: 0.4rem; padding: 0 2px; }
+  body.arena-active .battlefield-card .vintage-pt-plaque { position: static; align-self: center; margin-top: 2px; }
+  body.arena-active .enemy-rostrum { margin: 6px 12px; min-height: 0; max-height: calc(100% - 12px); }
+}
+
+/* Short laptop windows */
+@media (max-height: 780px) {
+  .class-select-header { padding-top: 0; }
+  .class-select-panel { gap: 8px; height: auto; margin: auto; }
+  .class-cards-grid { flex: 0 0 auto; align-items: start; }
+  .class-select-card { padding: 10px 12px; gap: 4px; }
+  .class-select-card .class-avatar-frame { width: 64px; height: 64px; }
+  .class-select-card .class-desc { display: none; }
+  .class-select-card p { font-size: 0.8rem; margin: 2px 0; }
+  .shop-bazaar-view .vintage-card { height: 196px; }
+  .shop-bazaar-view .vintage-art-window { height: 62px; }
+  .shop-merchant-header { padding-block: 6px; }
+  .shop-inventory-section { margin-block: 4px; padding-block: 6px; }
+  .service-station-card { padding-block: 6px; gap: 4px; }
+  .map-node-item { padding-block: 3px; }
+  .map-chart-header { padding-bottom: 3px; }
+  .map-parchment-sheet { padding-block: 8px 6px; }
+}
+@media (min-width: 768px) {
+  body.arena-active .hand-shelf-zone .vintage-type-ribbon { display: none; }
+  body.arena-active .hand-shelf-zone .vintage-card-title { font-size: 0.76rem; overflow-wrap: normal; word-break: normal; }
+  body.arena-active .hand-shelf-zone .vintage-mana-seal { width: 16px; height: 16px; }
+  body.arena-active .hand-shelf-zone .vintage-card-header { padding: 2px; gap: 2px; }
+  body.arena-active .hand-shelf-zone .vintage-card-textbox,
+  body.arena-active .hand-shelf-zone .vintage-card-description { overflow: hidden; }
+  body.arena-active .hand-shelf-zone .vintage-card-description { font-size: 0.62rem; line-height: 1.15; }
+  body.arena-active .battlefield-card .vintage-card-title { overflow-wrap: normal; font-size: 0.7rem; }
+  body.arena-active .battlefield-card .token-state-pip { top: 30px; right: 2px; left: auto; bottom: auto; transform: none; }
+}
+/* Hovering a hand card trades some picture for the full rules text */
+@media (min-width: 768px) {
+  body.arena-active .hand-shelf-zone .vintage-card:hover .vintage-art-window { height: calc(var(--hand-h) * 0.16); }
+  body.arena-active .hand-shelf-zone .vintage-card:hover .vintage-card-description { font-size: 0.55rem; }
+}
+.vault-locked .btn-vintage-buy { max-width: 156px; white-space: normal; line-height: 1.2; font-size: 0.55rem; justify-content: center; text-align: center; padding-inline: 4px; }
+@media (min-width: 768px) {
+  body.arena-active .hand-shelf-zone > .shop-card-item:last-child .vintage-card:hover { transform-origin: bottom right; }
 }
