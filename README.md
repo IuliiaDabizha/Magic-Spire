@@ -38,77 +38,39 @@ Open **`http://localhost:5173`** in your browser.
 
 ## Key Features
 
-### 1. Hero Classes & Archetypes
-* **Aether Arcanist** (*Eldrin*): Starts with Mana Crystals, Aether Surge, and burn magic. Passive: *Arcane Resonance* (Every spell cast grants +1 Shield; every 3rd spell in a turn unleashes 3 bonus combo damage).
-* **Solar Templar** (*Lady Valora*): Starts with Iron Shields, Holy Barriers, and holy crusaders. Passive: *Divine Aegis* (Begins battle with 8 Shield; healing grants +2 bonus Shield).
-* **Chaos Berserker** (*Kragmar*): Starts with fast Goblin swarms, deathtouch, and dragons. Passive: *Bloodfrenzy* (Minions gain +1 Power on summoning; slaying enemies heals 2 HP).
+### Heroes
+| Hero | HP | Passive | Ultimate |
+| --- | --- | --- | --- |
+| **Eldrin**, Aether Arcanist | 32 | +1 Shield per spell; every 3rd spell in a turn deals 3 damage | *Aether Storm*: 3 damage to enemy creatures, 6 to the enemy Hero, draw 2 |
+| **Lady Valora**, Solar Templar | 30 | Starts battle with 8 Shield; healing adds Shield; Shields fade slowly | *Dawn's Judgment*: +12 Shield, heal 6, creatures +1/+1 |
+| **Kragmar**, Chaos Berserker | 36 | +1 Power on the turn a creature is summoned; kills heal 3 | *Rampage*: creatures +3 Power and attack again, 5 damage |
 
-### 2. Branching Spire Map & Encounter Nodes
-* **Procedural Sanctum Map**: Choose your route across branching paths in each of the 5 Sanctums.
-  * ⚔️ **Vanguard Skirmish**: Tactical minion fights with card spoils drafts.
-  * 💀 **Elite Champion**: Perilous minibosses (Gorgon, Ironclad Centurion, Nether Drake) with high gold bounties.
-  * 🔮 **Mystic Shrine Events**: Narrative risk/reward encounters (*The Cursed Obelisk*, *Grimzod the Gambler*, *The Fae Spring*, *The Blood Altar*, *The Mirror of Duality*).
-  * ⛺ **Campfire Haven**: Rest to heal 35% Max HP OR visit the forge to upgrade any card into an Ensorcelled `+` version!
-  * 🛒 **Grimvald's Bazaar**: Card markets, deck purges, permanent mana attunement, and potions.
-  * 👑 **Sanctum Boss**: Climactic floor guardians (*Krenko*, *Nissa*, *Liliana*, *Karn*, *Nicol Dragon*).
+The Ultimate charges by playing cards and slaying creatures (8 charges) and carries over between battles.
 
-### 3. Card Forging & Ensorcelled (+) Upgrades
-* Every card in the Grimoire can be permanently forged at Campfires into its **Ensorcelled (+)** version, featuring reduced mana costs, enhanced damage, fortified shield barriers, and gilded gold animations.
-* Post-combat card drafts allow players to draft 1 of 3 cards or claim bonus gold coins.
+### Combat
+* **Telegraphed enemies**: each enemy shows its next action. Some wind up huge strikes you must block or outrace.
+* **Enrage**: below half health, enemies are flagged enraged and bosses switch to a stronger action.
+* **Burn and Poison**: deal damage equal to their stacks each turn, then lose 1 stack. Shields stop Burn, not Poison.
+* **Shields** halve at the start of each turn (the Templar loses only a quarter).
+* **Wards**: set them on your turn; they spring when the enemy acts. *Aether Counterspell* cancels non-attack actions.
+* **Charge relics**: build charges from spells, turns, summons or deaths. Click a full relic to use it.
+* **Creatures**: summoning sickness, Haste, Taunt, Flying (passes non-flying guards, on both sides), Lifelink, Deathtouch, Defender. Boards hold 5 of yours and 4 enemy creatures. Your dead creatures go to the crypt and are reshuffled.
+* **Mana**: grows each turn; channel +1 free once per turn, then 10 Gold for +2.
+* After turn 20 the Spire damages you every enemy turn.
 
-### 4. Rich Variety of Card Types (40+ Cards)
-* **Creatures**: Minions summoned to your battlefield with **Power / Toughness**, summoning sickness, and tapping.
-  * Tribes: Goblins, Elves, Knights, Spiders, Angels, Dragons, Dinosaurs, Golems, and Elementals.
-* **Spells**: Single-cast tactical magic for direct damage, heals, board wipes, and card draw (e.g., *Lightning Bolt*, *Fireball*, *Wrath of the Spire*, *Blizzard*, *Ancestral Recall*).
-* **Artifacts**: Persistent magical relics that remain active across the run, providing continuous passive effects:
-  * *War Horn*: +1 Power to all friendly creatures.
-  * *Ring of Regeneration*: Restore 2 HP to your Hero at the start of each turn.
-  * *Mana Vault Relic*: Gain +1 extra bonus Mana every turn.
-  * *Mirror Shield*: Begin each combat with 6 Shield barrier.
-  * *Tome of Secrets*: Draw 1 additional card at turn start.
-  * *Spiked Barricade*: Reflect 2 damage back whenever an enemy creature attacks your Hero.
-* **Enchantments**: Global magical auras altering the rules of engagement:
-  * *Glorious Anthem*: All friendly creatures gain +1/+1.
-  * *Underworld Dreams*: Enemy Hero suffers 2 damage whenever enemy turn begins.
-  * *Aegis Sanctuary*: Hero takes 1 less damage from all attacks.
-  * *Mana Flare*: Max mana grows by +2 each turn instead of +1.
-* **Potions & Tactics**: Fast 0-mana consumables for clutch combat recovery:
-  * *Elixir of Vitality*: Heal 6 HP immediately.
-  * *Aether Flask*: Gain +2 Mana immediately for the current turn.
-  * *Alchemist's Pouch*: Transmute into +40 Gold Coins instantly.
-* **Rarity System**: Common, Uncommon, Rare, and Mythic cards with distinct visual borders and shop values.
+### The climb
+* Five Sanctums, each a randomly drawn map of five rows plus a boss (Krenko, Nissa, Liliana, Karn, Nicol). No route ever has two non-combat stops in a row, or more than two per Sanctum.
+* **Skirmishes** and **Elites** (elites also grant a relic). After a win, **draft 1 of 3 cards** or skip for 15 Gold.
+* **Shrines**: eight events, all seen before any repeats.
+* **Campfire**: heal 35% or forge a card into its `+` version.
+* **Bazaar**: cards, purge, mana, healing, max HP, restock.
+* Decks are singleton: you never own two of the same card.
 
-### 3. Gold Coins & Merchant Shop Economy
-* **Earn Coins**: Conquering floor bosses rewards Gold Coins (50g, 75g, 100g, 130g, 250g).
-* **The Spire Merchant's Bazaar**: After clearing each floor, visit Grimvald's Emporium:
-  * **Card Market**: Purchase 4 rotating cards across all card types with Gold.
-  * **Deck Purge**: Pay 40 Coins to permanently remove a weak card from your deck (deck thinning).
-  * **Health Tonics**: Restore 10 HP for 25 Coins.
-  * **Titan's Elixir**: Permanently boost Max HP by +5 and heal for 45 Coins.
-  * **Restock Goods**: Pay 15 Coins to refresh the merchant's card inventory.
+### Progression
+Finished runs award **Vault Gold**, spent in the card Archive to unlock eight exclusive cards.
 
-### 4. Core Combat & Tactical Mechanics
-* **Hidden Enemy Actions**: Opponent actions are revealed when they happen during the enemy turn.
-* **Multi-Phase Enraged Bosses (< 50% HP)**:
-  * When any Floor Sovereign drops below 50% HP, they trigger a dramatic **🔥 ENRAGED** state.
-  * In Enraged mode, bosses unleash devastating abilities (e.g. Krenko's *Enraged Horde Rush*, Nissa's *Cataclysmic Roots*, Liliana's *Soul Siphon*, Karn's *Core Meltdown*, and Nicol's *Apocalyptic Inferno*).
-* **Singleton Starter Decks (Highlander Rule - 0 Repeats)**:
-  * All starting decks are composed of 10 strictly unique cards tailored to the hero archetype with no duplicate copies.
-* **Physical TCG Aesthetic & Holographic Foil Finish**:
-  * Holographic light-sweep foiling across cards on hover and for Ensorcelled `(+)` versions.
-  * Handcrafted SVG illustrations for every card combined with 1-to-1 mapped card artwork.
-* **Mana Curve & Leyline Channeling**:
-  * Mana expands each turn up to 10+. Players can channel leylines once per turn for free bonus mana, or transmute gold into emergency mana reserves.
-* **Creature Combat**:
-  * **Tapping**: Attacking tilts the creature token until untapping on your next turn.
-  * **Keywords**: **Haste**, **Taunt**, **Flying**, **Lifelink**, **Deathtouch**, and **Shield Defenders** (0-power guards that block damage).
-* **5-Floor Boss Ladder**:
-  * **Floor 1**: *Krenko, Goblin Chieftain* (HP 34)
-  * **Floor 2**: *Nissa, Deepwood Dryad* (HP 48)
-  * **Floor 3**: *Liliana, Lich Sorceress* (HP 62)
-  * **Floor 4**: *Karn, Golem Titan* (HP 78)
-  * **Floor 5**: *Nicol, Dragon Overlord* (HP 95)
-  * **Floor 5**: *Nicol, Dragon Overlord* (HP 60)
+### Controls
+`1`-`8` play a card · `E` end turn · `U` ultimate · `M` music on/off · `Esc` / right-click cancel targeting. The Audio button mutes everything.
 
 ---
 
@@ -124,10 +86,14 @@ project1/
 ├── tsconfig.json           # Modern TypeScript configuration
 └── src/
     ├── types.ts            # Interfaces (Card, CreatureInstance, CardType, Rarity, ScreenView)
-    ├── cards.ts            # 40+ cards catalog, generator helpers, shop inventory logic
+    ├── cards.ts            # 69-card catalog, generator helpers, shop inventory logic
     ├── enemies.ts          # 5 dungeon bosses, gold rewards, and combat AI
     ├── game.ts             # Game engine, mana curve, artifacts, shop & gold transactions
-    ├── sound.ts            # Web Audio API retro synth sound effects (coins, purchase, spells)
+    ├── sound.ts            # Web Audio synth sound effects and master bus
+    ├── music.ts            # Generative background music (menu, map, combat, boss)
+    ├── map.ts              # Randomised Sanctum maps
+    ├── events.ts           # Shrine events
+    ├── auth.ts             # Local profiles, scores, Vault Gold
     ├── style.css           # Fantasy UI theme, cards, shop bazaar, tokens, modals
     └── main.ts             # Screen manager, UI event handling, and combat targeting
 ```

@@ -33,17 +33,17 @@ const STORAGE_USERS_KEY = 'magic_spire_players_v1';
 const STORAGE_CURRENT_USER_KEY = 'magic_spire_current_user_v1';
 
 export const AVATAR_OPTIONS = [
-  { id: 'arcanist', name: 'Aether Arcanist', url: '/portraits/player_arcanist.png' },
-  { id: 'templar', name: 'Solar Templar', url: '/portraits/player_templar.png' },
-  { id: 'berserker', name: 'Chaos Berserker', url: '/portraits/player_berserker.png' },
-  { id: 'wanderer', name: 'Planeswalker', url: '/portraits/player_default.png' }
+  { id: 'arcanist', name: 'Aether Arcanist', url: '/portraits/player_arcanist.png?v=pix' },
+  { id: 'templar', name: 'Solar Templar', url: '/portraits/player_templar.png?v=pix' },
+  { id: 'berserker', name: 'Chaos Berserker', url: '/portraits/player_berserker.png?v=pix' },
+  { id: 'wanderer', name: 'Planeswalker', url: '/portraits/player_default.png?v=pix' }
 ];
 
 export const SPIRE_LEGENDS: PlayerProfile[] = [
   {
     id: 'legend_vaelen',
     username: 'Archmage Vaelen',
-    avatar: '/portraits/player_arcanist.png',
+    avatar: '/portraits/player_arcanist.png?v=pix',
     highScore: 2450,
     highestFloor: 5,
     totalRuns: 14,
@@ -58,7 +58,7 @@ export const SPIRE_LEGENDS: PlayerProfile[] = [
   {
     id: 'legend_valora',
     username: 'High Templar Valora',
-    avatar: '/portraits/player_templar.png',
+    avatar: '/portraits/player_templar.png?v=pix',
     highScore: 1890,
     highestFloor: 5,
     totalRuns: 11,
@@ -73,7 +73,7 @@ export const SPIRE_LEGENDS: PlayerProfile[] = [
   {
     id: 'legend_kragmar',
     username: 'Warlord Kragmar',
-    avatar: '/portraits/player_berserker.png',
+    avatar: '/portraits/player_berserker.png?v=pix',
     highScore: 1540,
     highestFloor: 4,
     totalRuns: 9,
@@ -88,7 +88,7 @@ export const SPIRE_LEGENDS: PlayerProfile[] = [
   {
     id: 'legend_lyra',
     username: 'Swift Ranger Lyra',
-    avatar: '/portraits/player_default.png',
+    avatar: '/portraits/player_default.png?v=pix',
     highScore: 1120,
     highestFloor: 3,
     totalRuns: 7,
@@ -138,7 +138,7 @@ export class AuthService {
     return profile;
   }
 
-  private createDefaultProfile(username: string = 'Wandering Mage', avatar: string = '/portraits/player_arcanist.png'): PlayerProfile {
+  private createDefaultProfile(username: string = 'Wandering Mage', avatar: string = '/portraits/player_arcanist.png?v=pix'): PlayerProfile {
     return {
       id: `user_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
       username,
@@ -185,7 +185,7 @@ export class AuthService {
     }
 
     // Create starter guest
-    const guest = this.createDefaultProfile('Archmage Guest', '/portraits/player_arcanist.png');
+    const guest = this.createDefaultProfile('Archmage Guest', '/portraits/player_arcanist.png?v=pix');
     const allUsers = loadAllUsers();
     for (const leg of SPIRE_LEGENDS) {
       allUsers[leg.id] = leg;
@@ -266,7 +266,7 @@ export class AuthService {
     }
 
     // Auto register if user does not exist
-    return this.register(trimmed, '/portraits/player_arcanist.png');
+    return this.register(trimmed, '/portraits/player_arcanist.png?v=pix');
   }
 
   public register(username: string, avatar: string): PlayerProfile {
