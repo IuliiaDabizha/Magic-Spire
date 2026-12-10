@@ -3279,3 +3279,9 @@ button.passive-chip.ready { cursor: pointer; animation: ready-pulse 1s ease-in-o
 @media (min-width: 768px) {
   body.arena-active .hand-shelf-zone > .shop-card-item:last-child .vintage-card:hover { transform-origin: bottom right; }
 }
+
+/* Difficulty picker on the hero screen */
+.tier-picker { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; margin: 0 0 10px; }
+.tier-option.selected { background: var(--crimson-mid); color: var(--cream-text); }
+.tier-option:disabled { opacity: 0.5; cursor: not-allowed; }
+.tier-summary { flex-basis: 100%; text-align: center; color: var(--cream-text); text-shadow: 1px 1px 0 var(--ink); }

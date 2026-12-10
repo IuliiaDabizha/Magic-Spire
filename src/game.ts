@@ -2,7 +2,9 @@ import { BattleReward, BossConfig, Card, ChargeTrigger, CreatureInstance, EnemyI
 import { createStarterDeck, generateShopInventory, getRandomRewardCards, HERO_CLASSES, instantiateCard, upgradeCard } from './cards';
 import { getEncounterForNode } from './enemies';
 import { FloorMap, generateFloorMap } from './map';
-import { getRandomShrineEvent } from './events';
+import { getRandomShrineEvent, SHRINE_EVENTS } from './events';
+import { RunSave, SavedCard } from './save';
+import { DIFFICULTIES } from './difficulty';
 import { sound } from './sound';
 
 let instanceCounter = 0;
@@ -55,6 +57,9 @@ export class MagicSpireEngine {
 
   // Selected Class & Archetype
   public selectedHeroClass: HeroClass | null = null;
+  public difficulty: number = 0;
+  public runOwner: string = 'guest'; // profile the run is saved under
+  public onBattleStart?: (type: 'BATTLE' | 'ELITE' | 'BOSS', name: string) => void;
 
   // Spire Map & Node Progress
   public floorMap: FloorMap = generateFloorMap(0);
@@ -163,6 +168,8 @@ export class MagicSpireEngine {
     const heroClass = HERO_CLASSES.find(c => c.id === classId) || HERO_CLASSES[0];
     this.selectedHeroClass = heroClass;
     this.currentFloorIndex = 0;
+    this.activeShrineEvent = null;
+    this.shopStock = [];
     this.floorMap = generateFloorMap(0);
     this.currentMapNode = null;
     this.pendingNextBattleShield = 0;
@@ -218,7 +225,7 @@ export class MagicSpireEngine {
       sound.playCampfire();
       this.setScreen('CAMPFIRE');
     } else if (node.type === 'SHOP') {
-      this.shopStock = generateShopInventory(4, undefined, this.masterDeck.map(cardIdentity));
+      this.shopStock = this.stockShop();
       this.setScreen('SHOP');
     } else if (node.type === 'EVENT') {
       this.activeShrineEvent = getRandomShrineEvent();
@@ -229,11 +236,96 @@ export class MagicSpireEngine {
     }
   }
 
-  public startCombatEncounter(nodeType: 'BATTLE' | 'ELITE' | 'BOSS') {
+  public get tier() {
+    return DIFFICULTIES[this.difficulty] || DIFFICULTIES[0];
+  }
+
+  public price(base: number): number {
+    return Math.round(base * this.tier.prices);
+  }
+
+  private stockShop(): Card[] {
+    return generateShopInventory(4, undefined, this.masterDeck.map(cardIdentity))
+      .map(card => ({ ...card, price: this.price(card.price) }));
+  }
+
+  // Everything needed to resume between two actions. During a fight only the
+  // checkpoint taken as it began is kept, so this returns null then.
+  public serializeRun(battle: RunSave['battle'] = null): RunSave | null {
+    if (!this.selectedHeroClass || this.currentScreen === 'MAIN_MENU' || this.currentScreen === 'CLASS_SELECT') return null;
+    const won = this.currentScreen === 'ARENA' && this.phase === 'FLOOR_WON';
+    if (this.currentScreen === 'ARENA' && !won && !battle) return null;
+    const pack = (cards: Card[]): SavedCard[] => cards.map(c => ({ k: c.key!, u: c.isUpgraded || undefined }));
+    const reward = this.pendingReward;
+    return {
+      v: 1,
+      classId: this.selectedHeroClass.id,
+      difficulty: this.difficulty,
+      floorIndex: this.currentFloorIndex,
+      floorMap: this.floorMap,
+      mapNodeId: this.currentMapNode?.id ?? null,
+      screen: this.currentScreen === 'SHOP' ? 'SHOP' : this.currentScreen === 'CAMPFIRE' ? 'CAMPFIRE' : 'MAP',
+      hero: this.playerHero,
+      deck: pack(this.masterDeck),
+      artifacts: pack(this.activeArtifacts),
+      enchantments: pack(this.activeEnchantments),
+      spark: this.spark,
+      pendingShield: this.pendingNextBattleShield,
+      shop: pack(this.shopStock),
+      eventId: this.activeShrineEvent?.id ?? null,
+      reward: reward && { ...reward, cards: pack(reward.cards) },
+      battle
+    };
+  }
+
+  // Throws if the save names a card or class that no longer exists
+  public restoreRun(run: RunSave) {
+    const heroClass = HERO_CLASSES.find(c => c.id === run.classId);
+    if (!heroClass) throw new Error('Unknown hero class in save');
+    const unpack = (cards: SavedCard[]) => cards.map(s => (s.u ? upgradeCard(instantiateCard(s.k)) : instantiateCard(s.k)));
+    const deck = unpack(run.deck);
+    const artifacts = unpack(run.artifacts);
+    const enchantments = unpack(run.enchantments);
+    const shop = unpack(run.shop).map(c => ({ ...c, price: Math.round(c.price * (DIFFICULTIES[run.difficulty]?.prices ?? 1)) }));
+    const reward = run.reward && { ...run.reward, cards: unpack(run.reward.cards) };
+
+    this.clearPendingTimers();
+    this.combatSessionId += 1;
+    this.selectedHeroClass = heroClass;
+    this.difficulty = run.difficulty || 0;
+    this.currentFloorIndex = run.floorIndex;
+    this.floorMap = run.floorMap;
+    this.currentMapNode = run.floorMap.steps.flat().find(n => n.id === run.mapNodeId) ?? null;
+    this.playerHero = { ...run.hero };
+    this.masterDeck = deck;
+    this.activeArtifacts = artifacts;
+    this.activeEnchantments = enchantments;
+    this.activeWards = [];
+    this.spark = run.spark;
+    this.pendingNextBattleShield = run.pendingShield;
+    this.shopStock = shop;
+    this.activeShrineEvent = SHRINE_EVENTS.find(e => e.id === run.eventId) ?? null;
+    this.pendingReward = reward;
+    this.selectedAttacker = null;
+    this.selectedSpellToCast = null;
+    this.phase = 'PLAYER_TURN';
+    this.logs = [];
+
+    if (run.battle) {
+      this.startCombatEncounter(run.battle.type, run.battle.name);
+    } else {
+      this.setScreen(run.screen);
+      if (this.activeShrineEvent) this.onTriggerEvent?.(this.activeShrineEvent);
+    }
+  }
+
+  public startCombatEncounter(nodeType: 'BATTLE' | 'ELITE' | 'BOSS', resumeName?: string) {
     this.clearPendingTimers();
     this.combatSessionId += 1;
 
-    const encounter = getEncounterForNode(nodeType, this.currentFloorIndex);
+    const encounter = getEncounterForNode(nodeType, this.currentFloorIndex, resumeName);
+    this.onBattleStart?.(nodeType, encounter.name); // checkpoint before anything changes
+    encounter.maxHp = Math.round(encounter.maxHp * this.tier.enemyHp);
     this.currentEncounter = encounter;
     this.turn = 1;
     this.phase = 'PLAYER_TURN';
@@ -873,7 +965,7 @@ export class MagicSpireEngine {
     if (isBoss) {
       this.currentFloorIndex += 1;
       this.floorMap = generateFloorMap(this.currentFloorIndex);
-      this.healHero('player', Math.round(this.playerHero.maxHp * 0.4));
+      this.healHero('player', Math.round(this.playerHero.maxHp * this.tier.bossHeal));
       this.log(`Ascended to Sanctum ${this.currentFloorIndex + 1}!`);
     }
 
@@ -905,7 +997,7 @@ export class MagicSpireEngine {
   }
 
   public campfireRest(): void {
-    const healAmount = Math.round(this.playerHero.maxHp * 0.35);
+    const healAmount = Math.round(this.playerHero.maxHp * this.tier.campfireHeal);
     this.healHero('player', healAmount);
     sound.playHeal();
     this.log(`Rested by the campfire embers: Restored +${healAmount} HP.`);
@@ -951,7 +1043,7 @@ export class MagicSpireEngine {
     return true;
   }
 
-  public purgeCardFromDeck(cardId: string, cost: number = 40): boolean {
+  public purgeCardFromDeck(cardId: string, cost: number = this.price(40)): boolean {
     if (this.masterDeck.length <= 5) {
       this.log('Your Grimoire is too lean! You must keep at least 5 cards.');
       this.notifyUpdate();
@@ -975,7 +1067,7 @@ export class MagicSpireEngine {
     return true;
   }
 
-  public buyHealthRestoration(healAmount: number = 10, cost: number = 25): boolean {
+  public buyHealthRestoration(healAmount: number = 10, cost: number = this.price(25)): boolean {
     if (this.playerHero.currentHp >= this.playerHero.maxHp) {
       this.log('Your health is already full!');
       this.notifyUpdate();
@@ -995,7 +1087,7 @@ export class MagicSpireEngine {
     return true;
   }
 
-  public buyManaCapacity(cost: number = 40): boolean {
+  public buyManaCapacity(cost: number = this.price(40)): boolean {
     if (this.playerHero.gold < cost) {
       this.log(`Not enough Gold! Mana Attunement costs ${cost} Gold.`);
       this.notifyUpdate();
@@ -1010,7 +1102,7 @@ export class MagicSpireEngine {
     return true;
   }
 
-  public buyMaxHpBoost(boostAmount: number = 5, cost: number = 45): boolean {
+  public buyMaxHpBoost(boostAmount: number = 5, cost: number = this.price(45)): boolean {
     if (this.playerHero.gold < cost) {
       this.log(`Not enough Gold! Titan's Elixir costs ${cost} Gold.`);
       this.notifyUpdate();
@@ -1026,7 +1118,7 @@ export class MagicSpireEngine {
     return true;
   }
 
-  public rerollShop(cost: number = 15): boolean {
+  public rerollShop(cost: number = this.price(15)): boolean {
     if (this.playerHero.gold < cost) {
       this.log(`Not enough Gold to restock! Needs ${cost} Gold.`);
       this.notifyUpdate();
@@ -1034,7 +1126,7 @@ export class MagicSpireEngine {
     }
 
     this.playerHero.gold -= cost;
-    this.shopStock = generateShopInventory(4, undefined, this.masterDeck.map(cardIdentity));
+    this.shopStock = this.stockShop();
     sound.playCoin();
     this.log(`Grimvald restocked the Bazaar for ${cost} Gold.`);
     this.notifyUpdate();
@@ -1057,6 +1149,7 @@ export class MagicSpireEngine {
       if (!isShield) initialPower += Math.floor(this.currentFloorIndex / 2);
       initialToughness += this.currentFloorIndex;
     }
+    if (owner === 'enemy') initialToughness += this.tier.enemyToughness;
 
     if (owner === 'player') {
       const anthemBonus = this.getEnchantmentBuffTotal();

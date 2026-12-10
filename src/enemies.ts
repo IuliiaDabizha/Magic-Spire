@@ -645,7 +645,7 @@ export const ELITE_ENCOUNTERS: BossConfig[] = [
 
 const recent: string[] = [];
 
-export function getEncounterForNode(type: 'BATTLE' | 'ELITE' | 'BOSS', floorIndex: number): BossConfig {
+export function getEncounterForNode(type: 'BATTLE' | 'ELITE' | 'BOSS', floorIndex: number, name?: string): BossConfig {
   if (type === 'BOSS') {
     const bossFloor = Math.min(floorIndex, FLOOR_BOSSES.length - 1);
     const boss = FLOOR_BOSSES[bossFloor];
@@ -656,10 +656,14 @@ export function getEncounterForNode(type: 'BATTLE' | 'ELITE' | 'BOSS', floorInde
     };
   }
   const roster = type === 'ELITE' ? ELITE_ENCOUNTERS : MINION_SKIRMISHES;
-  const choices = roster.filter(e => !recent.includes(e.name));
-  const base = choices[Math.floor(Math.random() * choices.length)];
-  recent.push(base.name);
-  if (recent.length > 3) recent.shift();
+  // A resumed fight asks for its enemy by name
+  let base = roster.find(e => e.name === name);
+  if (!base) {
+    const choices = roster.filter(e => !recent.includes(e.name));
+    base = choices[Math.floor(Math.random() * choices.length)];
+    recent.push(base.name);
+    if (recent.length > 3) recent.shift();
+  }
 
   // Scale non-boss encounters across higher Sanctums so late battles remain tactical & crisp
   const hpBonus = type === 'ELITE' ? floorIndex * 10 : floorIndex * 6;

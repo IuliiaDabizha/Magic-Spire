@@ -81,6 +81,11 @@
         <!-- Centered 2-Column Stepped RPG Command Panel (No Floating Poster Box) -->
         <div class="menu-command-column">
           <nav class="menu-actions-stack">
+            <button id="menu-btn-continue" class="btn-menu-option btn-menu-ascend" style="display: none;">
+              <img src="/icons/scroll.png" class="btn-ascend-icon" alt="" />
+              <span class="btn-primary-text">Continue Run</span>
+            </button>
+
             <button id="menu-btn-start" class="btn-menu-option btn-menu-ascend">
               <img src="/icons/sword.png" class="btn-ascend-icon" alt="" />
               <span class="btn-primary-text">Ascend the Spire</span>
@@ -129,6 +134,8 @@
           <h1 class="screen-title">CHOOSE YOUR PLANESWALKER</h1>
           <p class="screen-subtitle">Select your Hero Class, starting relic, and signature spellbook before entering Sanctum I</p>
         </div>
+
+        <div id="tier-picker" class="tier-picker"></div>
 
         <div id="class-cards-container" class="class-cards-grid"></div>
 

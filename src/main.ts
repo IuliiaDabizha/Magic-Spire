@@ -1,3 +1,5 @@
+import { clearRun, readRun, writeRun } from './save';
+import { DIFFICULTIES, unlockedTier, unlockTier } from './difficulty';
 import './style.css';
 import { MagicSpireEngine, SPARK_MAX, ULTIMATES } from './game';
 import { music } from './music';
@@ -50,6 +52,8 @@ const screenCampfire = document.getElementById('screen-campfire')!;
 
 // Main Menu Elements
 const menuBtnStart = document.getElementById('menu-btn-start')!;
+const menuBtnContinue = document.getElementById('menu-btn-continue')!;
+const tierPicker = document.getElementById('tier-picker')!;
 const menuBtnCodex = document.getElementById('menu-btn-codex')!;
 const menuBtnGuide = document.getElementById('menu-btn-guide')!;
 const menuBtnSound = document.getElementById('menu-btn-sound')!;
@@ -538,10 +542,82 @@ function updateUI() {
     : (screen === 'MAIN_MENU' || screen === 'CLASS_SELECT' ? 'menu' : 'map'));
 
   if (screen === 'MAP' && engine.pendingReward && !rewardModalOpen) showRewardModal();
+  persistRun();
+}
+
+// --- Saved Run ---
+function persistRun() {
+  if (engine.currentScreen === 'MAIN_MENU') {
+    menuBtnContinue.style.display = readRun(auth.getCurrentUser().id) ? '' : 'none';
+    return;
+  }
+  if (engine.phase === 'DEFEAT' || engine.phase === 'VICTORY') {
+    clearRun(engine.runOwner);
+    return;
+  }
+  const run = engine.serializeRun();
+  if (run) writeRun(engine.runOwner, run);
+}
+
+engine.onBattleStart = (type, name) => {
+  const run = engine.serializeRun({ type, name });
+  if (run) writeRun(engine.runOwner, run);
+};
+
+function abandonRun() {
+  clearRun(engine.runOwner);
+  engine.setScreen('MAIN_MENU');
+}
+
+function continueRun() {
+  const owner = auth.getCurrentUser().id;
+  const run = readRun(owner);
+  if (!run) return;
+  engine.runOwner = owner;
+  outcomeRecordedForRun = false;
+  rewardModalOpen = false;
+  try {
+    engine.restoreRun(run);
+  } catch (error) {
+    console.warn('Saved run could not be loaded', error);
+    clearRun(owner);
+    engine.setScreen('MAIN_MENU');
+    showConfirmDialog({
+      title: 'Save Lost',
+      message: 'The saved run could not be read and was discarded.',
+      cancelLabel: null,
+      onConfirm: () => {}
+    });
+  }
 }
 
 // --- Class Selection Renderer ---
+let chosenTier = 0;
+
+function renderTierPicker() {
+  const unlocked = unlockedTier(auth.getCurrentUser().id);
+  chosenTier = Math.min(chosenTier, unlocked);
+  tierPicker.innerHTML = '';
+  DIFFICULTIES.forEach((tier, i) => {
+    const btn = document.createElement('button');
+    btn.className = `btn-secondary-action btn-sm tier-option ${i === chosenTier ? 'selected' : ''}`;
+    btn.disabled = i > unlocked;
+    btn.innerText = i > unlocked ? `${tier.name} (locked)` : tier.name;
+    btn.title = i > unlocked ? `Win a run on ${DIFFICULTIES[i - 1].name} to unlock` : tier.summary;
+    btn.onclick = () => {
+      chosenTier = i;
+      renderTierPicker();
+    };
+    tierPicker.appendChild(btn);
+  });
+  const summary = document.createElement('span');
+  summary.className = 'tier-summary';
+  summary.innerText = DIFFICULTIES[chosenTier].summary;
+  tierPicker.appendChild(summary);
+}
+
 function renderClassSelect() {
+  renderTierPicker();
   classCardsContainer.innerHTML = '';
   const themeClasses: Record<string, string> = {
     aether_mage: 'class-theme-arcanist',
@@ -582,6 +658,8 @@ function renderClassSelect() {
       sound.playCoin();
       outcomeRecordedForRun = false;
       preloadCardArtwork(heroClass.starterDeckKeys);
+      engine.runOwner = auth.getCurrentUser().id;
+      engine.difficulty = chosenTier;
       engine.selectClass(heroClass.id);
     });
 
@@ -716,7 +794,7 @@ function renderMap() {
 
 // --- Campfire Haven Renderer ---
 function renderCampfire() {
-  const healAmount = Math.round(engine.playerHero.maxHp * 0.35);
+  const healAmount = Math.round(engine.playerHero.maxHp * engine.tier.campfireHeal);
   campfireHealPreview.innerText = `+${healAmount} HP`;
 
   const hasUpgradeable = engine.masterDeck.some(c => !c.isUpgraded);
@@ -1007,11 +1085,16 @@ function renderShop() {
     shopCardsGrid.appendChild(cardEl);
   });
 
-  serviceBtnPurge.disabled = engine.playerHero.gold < 40 || engine.masterDeck.length <= 5;
-  serviceBtnMana.disabled = engine.playerHero.gold < 40;
-  serviceBtnHeal.disabled = engine.playerHero.gold < 25 || engine.playerHero.currentHp >= engine.playerHero.maxHp;
-  serviceBtnMaxHp.disabled = engine.playerHero.gold < 45;
-  shopBtnReroll.disabled = engine.playerHero.gold < 15;
+  serviceBtnPurge.disabled = engine.playerHero.gold < engine.price(40) || engine.masterDeck.length <= 5;
+  serviceBtnMana.disabled = engine.playerHero.gold < engine.price(40);
+  serviceBtnHeal.disabled = engine.playerHero.gold < engine.price(25) || engine.playerHero.currentHp >= engine.playerHero.maxHp;
+  serviceBtnMaxHp.disabled = engine.playerHero.gold < engine.price(45);
+  shopBtnReroll.disabled = engine.playerHero.gold < engine.price(15);
+  serviceBtnMana.innerText = `Attune (${engine.price(40)} Gold)`;
+  serviceBtnPurge.innerText = `Purge (${engine.price(40)} Gold)`;
+  serviceBtnHeal.innerText = `Drink (${engine.price(25)} Gold)`;
+  serviceBtnMaxHp.innerText = `Imbibe (${engine.price(45)} Gold)`;
+  shopBtnReroll.innerHTML = `<img src="/icons/gold.png" class="mini-icon" alt="" /> Restock Goods (${engine.price(15)} Gold)`;
 }
 
 // --- Staggered Floating Combat FX ---
@@ -1088,6 +1171,7 @@ engine.onTriggerEvent = (event) => {
 
     btn.onclick = () => {
       const outcome = choice.effect(engine);
+      engine.activeShrineEvent = null; // taken: a reload must not offer it again
       eventChoicesContainer.style.display = 'none';
       eventResultBox.style.display = 'flex';
       eventResultText.innerText = outcome;
@@ -1101,6 +1185,7 @@ engine.onTriggerEvent = (event) => {
 eventBtnContinue.onclick = () => {
   sound.playDraw();
   modalEvent.style.display = 'none';
+  engine.activeShrineEvent = null;
   engine.setScreen('MAP');
 };
 
@@ -1255,7 +1340,7 @@ function showDeckModal(isPurgeMode: boolean = false, isForgeMode: boolean = fals
               message: `Permanently burn [${card.name}] from your Grimoire for 40 Gold?`,
               okLabel: 'Burn Card',
               onConfirm: () => {
-                if (engine.purgeCardFromDeck(card.id, 40)) closeModal();
+                if (engine.purgeCardFromDeck(card.id)) closeModal();
               }
             });
           } else if (isForgeMode) {
@@ -1361,6 +1446,7 @@ function showHowToPlayModal() {
 let currentAuthTab: 'profile' | 'switch' | 'leaderboard' = 'profile';
 
 function syncHeaderProfile() {
+  queueMicrotask(persistRun); // the Continue button follows the profile
   const user = auth.getCurrentUser();
   if (headerPlayerAvatar) headerPlayerAvatar.src = user.avatar;
   if (headerPlayerName) headerPlayerName.innerText = user.username;
@@ -1675,7 +1761,7 @@ headerBrandBtn?.addEventListener('click', () => {
       title: 'Return to Title Screen',
       message: 'Return to the main title? Current run progress will be abandoned.',
       okLabel: 'Abandon Run',
-      onConfirm: () => engine.setScreen('MAIN_MENU')
+      onConfirm: abandonRun
     });
   } else {
     engine.setScreen('MAIN_MENU');
@@ -1694,6 +1780,9 @@ function showVictoryModal() {
     goldLeft: engine.playerHero.gold
   });
   auth.addVaultGold(150);
+  const next = DIFFICULTIES[engine.difficulty + 1];
+  const newlyUnlocked = !!next && unlockedTier(engine.runOwner) <= engine.difficulty;
+  unlockTier(engine.runOwner, engine.difficulty + 1);
   syncHeaderProfile();
 
   openModal(
@@ -1705,6 +1794,7 @@ function showVictoryModal() {
           <p class="victory-title">Glorious Ascension!</p>
           <p class="outcome-desc">Master Grimoire: ${engine.masterDeck.length} Cards | Final Gold: <img src="/icons/gold.png" class="mini-icon" alt="" /> ${engine.playerHero.gold}</p>
           <p class="outcome-score">Recorded Score: <strong>${score} pts</strong> · +150 Vault Gold</p>
+          ${newlyUnlocked ? `<p class="outcome-score">New difficulty unlocked: <strong>${next.name}</strong></p>` : ''}
         </div>
       `;
     },
@@ -1751,7 +1841,18 @@ function showDefeatModal() {
 // ==================== EVENT LISTENERS ====================
 menuBtnStart.addEventListener('click', () => {
   sound.playDraw();
-  engine.startNewRun();
+  if (!readRun(auth.getCurrentUser().id)) return engine.startNewRun();
+  showConfirmDialog({
+    title: 'Start a New Run?',
+    message: 'Your saved run will be replaced once you pick a hero.',
+    okLabel: 'New Run',
+    onConfirm: () => engine.startNewRun()
+  });
+});
+
+menuBtnContinue.addEventListener('click', () => {
+  sound.playDraw();
+  continueRun();
 });
 
 menuBtnCodex.addEventListener('click', () => {
@@ -1794,7 +1895,7 @@ arenaBtnMenu.addEventListener('click', () => {
     title: 'Retreat to Title Screen',
     message: 'Abandon the current combat and expedition?',
     okLabel: 'Retreat',
-    onConfirm: () => engine.setScreen('MAIN_MENU')
+    onConfirm: abandonRun
   });
 });
 
@@ -1899,11 +2000,11 @@ shopBtnDeck.addEventListener('click', () => {
 });
 
 shopBtnReroll.addEventListener('click', () => {
-  engine.rerollShop(15);
+  engine.rerollShop();
 });
 
 serviceBtnMana.addEventListener('click', () => {
-  engine.buyManaCapacity(40);
+  engine.buyManaCapacity();
 });
 
 serviceBtnPurge.addEventListener('click', () => {
@@ -1911,11 +2012,11 @@ serviceBtnPurge.addEventListener('click', () => {
 });
 
 serviceBtnHeal.addEventListener('click', () => {
-  engine.buyHealthRestoration(10, 25);
+  engine.buyHealthRestoration();
 });
 
 serviceBtnMaxHp.addEventListener('click', () => {
-  engine.buyMaxHpBoost(5, 45);
+  engine.buyMaxHpBoost();
 });
 
 shopBtnProceed.addEventListener('click', () => {
