@@ -83,6 +83,7 @@ export class MagicSpireEngine {
 
   // Spells combo counter
   public spellsCastThisTurn: number = 0;
+  private enemyHpAtTurnStart: number = 0;
 
   public playerHero: HeroState = {
     name: 'Planeswalker',
@@ -420,6 +421,7 @@ export class MagicSpireEngine {
     this.selectedSpellToCast = null;
     this.channeledThisTurn = false;
     this.spellsCastThisTurn = 0;
+    this.enemyHpAtTurnStart = this.enemyHero.currentHp;
 
     if (!isFirstTurn) {
       this.turn += 1;
@@ -692,6 +694,7 @@ export class MagicSpireEngine {
       if (card.type === 'SPELL') {
         this.spellsCastThisTurn += 1;
         this.addCharge('SPELL_CAST');
+        this.currentEncounter?.trick?.onSpell?.(this.getContext(), this.spellsCastThisTurn);
         if (this.selectedHeroClass?.id === 'aether_mage') {
           this.addShieldToHero('player', 1);
           if (this.spellsCastThisTurn % 3 === 0) {
@@ -846,6 +849,7 @@ export class MagicSpireEngine {
     this.phase = 'ENEMY_TURN';
     this.selectedAttacker = null;
     this.selectedSpellToCast = null;
+    this.currentEncounter?.trick?.onTurnEnd?.(this.getContext(), this.enemyHero.currentHp < this.enemyHpAtTurnStart);
     this.log('--- Enemy Turn Begins ---');
     this.notifyUpdate();
 
@@ -1234,6 +1238,7 @@ export class MagicSpireEngine {
     this.addCharge('CREATURE_DIE');
 
     if (friend?.sourceCard) this.playerGraveyard.push(friend.sourceCard);
+    if (friend) this.currentEncounter?.trick?.onAllyDeath?.(this.getContext());
     if (enemy) {
       this.gainSpark();
       if (this.selectedHeroClass?.id === 'chaos_berserker') this.healHero('player', 3);

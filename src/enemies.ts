@@ -60,6 +60,15 @@ export const FLOOR_BOSSES: BossConfig[] = [
   {
     name: 'Krenko',
     title: 'Siege Warlord',
+    trick: {
+      name: 'War Drums',
+      text: 'While Krenko has 3+ creatures, they gain +1 attack as you end your turn.',
+      onTurnEnd: ctx => {
+        if (ctx.enemyBoard.length < 3) return;
+        ctx.enemyBoard.forEach(c => { if (!c.keywords.includes('DEFENDER')) c.power += 1; });
+        ctx.log('War Drums: Krenko\'s crowded warband hits harder!');
+      }
+    },
     avatarEmoji: '',
     avatarUrl: '/portraits/boss_krenko.png?v=pix',
     maxHp: 28,
@@ -104,6 +113,15 @@ export const FLOOR_BOSSES: BossConfig[] = [
   {
     name: 'Nissa',
     title: 'Venomroot Matriarch',
+    trick: {
+      name: 'Regrowth',
+      text: 'Heals 5 if you end a turn without hurting her.',
+      onTurnEnd: (ctx, damaged) => {
+        if (damaged || ctx.enemyHero.currentHp >= ctx.enemyHero.maxHp) return;
+        ctx.healHero('enemy', 5);
+        ctx.log('Regrowth: left alone, Nissa heals 5.');
+      }
+    },
     avatarEmoji: '',
     avatarUrl: '/portraits/boss_malakor.png?v=pix',
     maxHp: 42,
@@ -148,6 +166,14 @@ export const FLOOR_BOSSES: BossConfig[] = [
   {
     name: 'Liliana',
     title: 'Plague Archlich',
+    trick: {
+      name: 'Soul Harvest',
+      text: 'Heals 3 whenever one of your creatures dies.',
+      onAllyDeath: ctx => {
+        ctx.healHero('enemy', 3);
+        ctx.log('Soul Harvest: Liliana feeds on your fallen.');
+      }
+    },
     avatarEmoji: '',
     avatarUrl: '/portraits/boss_vespera.png?v=pix',
     maxHp: 56,
@@ -193,6 +219,15 @@ export const FLOOR_BOSSES: BossConfig[] = [
   {
     name: 'Karn',
     title: 'Obsidian Foundry',
+    trick: {
+      name: 'Feedback Coil',
+      text: 'Every spell after your first each turn deals 2 damage to you.',
+      onSpell: (ctx, count) => {
+        if (count < 2) return;
+        ctx.log('Feedback Coil: the foundry lashes back for 2!');
+        ctx.dealDamageToHero('player', 2);
+      }
+    },
     avatarEmoji: '',
     avatarUrl: '/portraits/boss_ignis.png?v=pix',
     maxHp: 70,
@@ -245,6 +280,16 @@ export const FLOOR_BOSSES: BossConfig[] = [
   {
     name: 'Nicol',
     title: 'Eternal Overlord',
+    trick: {
+      name: 'Dragon\'s Greed',
+      text: 'End a turn with 14+ Shield and he devours a quarter of it.',
+      onTurnEnd: ctx => {
+        if (ctx.playerHero.shield < 14) return;
+        const taken = Math.floor(ctx.playerHero.shield / 4);
+        ctx.playerHero.shield -= taken;
+        ctx.log(`Dragon's Greed devoured ${taken} of your Shield!`);
+      }
+    },
     avatarEmoji: '',
     avatarUrl: '/portraits/boss_azazel.png?v=pix',
     maxHp: 90,

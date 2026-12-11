@@ -98,7 +98,17 @@ export interface BossAction {
   execute: (ctx: GameContext) => void;
 }
 
+// A standing rule that changes how a boss has to be fought
+export interface BossTrick {
+  name: string;
+  text: string;
+  onTurnEnd?: (ctx: GameContext, damaged: boolean) => void; // as the player ends a turn
+  onSpell?: (ctx: GameContext, spellsThisTurn: number) => void;
+  onAllyDeath?: (ctx: GameContext) => void; // one of the player's creatures died
+}
+
 export interface BossConfig {
+  trick?: BossTrick;
   name: string;
   title: string;
   avatarEmoji: string;
