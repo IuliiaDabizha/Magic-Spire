@@ -7,6 +7,15 @@ import { RunSave, SavedCard } from './save';
 import { DIFFICULTIES } from './difficulty';
 import { sound } from './sound';
 
+export interface AttackBlow {
+  attackerId: string;
+  targetId: string; // a creature, 'enemy_hero' or 'player_hero'
+  dealt: number;
+  taken: number;
+  targetDies: boolean;
+  attackerDies: boolean;
+}
+
 let instanceCounter = 0;
 
 export const BOARD_LIMIT = 5;
@@ -126,6 +135,8 @@ export class MagicSpireEngine {
   public selectedSpellToCast: Card | null = null;
 
   public onStateChange?: () => void;
+  // Fired before damage lands, while both fighters are still on screen
+  public onAttack?: (blow: AttackBlow) => void;
   public onTriggerEvent?: (event: ShrineEvent) => void;
   public onFloatingEffect?: (type: 'damage' | 'heal' | 'shield' | 'combo', text: string, target: 'player' | 'enemy') => void;
   public notifyUpdateFallback?: () => void;
@@ -737,6 +748,20 @@ export class MagicSpireEngine {
     }
   }
 
+  private announceAttack(attacker: CreatureInstance, target: CreatureInstance | 'enemy_hero' | 'player_hero', power: number) {
+    const creature = typeof target === 'string' ? null : target;
+    const lethal = (hit: number, from: CreatureInstance, to: CreatureInstance) =>
+      hit > 0 && (from.keywords.includes('DEATHTOUCH') || hit >= to.currentToughness);
+    this.onAttack?.({
+      attackerId: attacker.instanceId,
+      targetId: creature ? creature.instanceId : (target as string),
+      dealt: power,
+      taken: creature ? creature.power : 0,
+      targetDies: !!creature && lethal(power, attacker, creature),
+      attackerDies: !!creature && lethal(creature.power, creature, attacker)
+    });
+  }
+
   private resolveCreatureClash(attacker: CreatureInstance, defender: CreatureInstance, attackerPower: number) {
     const attackerHasDeathtouch = attacker.keywords.includes('DEATHTOUCH');
     const defenderHasDeathtouch = defender.keywords.includes('DEATHTOUCH');
@@ -793,6 +818,7 @@ export class MagicSpireEngine {
     attacker.isTapped = true;
     attacker.canAttack = false;
     sound.playAttack();
+    this.announceAttack(attacker, target, attackPower);
 
     if (target === 'enemy_hero') {
       this.damageHero('enemy', attackPower);
@@ -899,6 +925,8 @@ export class MagicSpireEngine {
     const guard = this.playerBoard.find(c =>
       (isGuard(c) || c.keywords.includes('TAUNT')) && (!flies || c.keywords.includes('FLYING'))
     );
+
+    this.announceAttack(attacker, guard || 'player_hero', attacker.power);
 
     if (guard) {
       this.log(`Guard ${guard.name} intercepted ${attacker.name}!`);

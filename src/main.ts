@@ -440,6 +440,8 @@ function renderCreatureToken(
   const frozenClass = isFrozen ? 'is-frozen' : '';
   token.className += ` creature-token vintage-token ${canAttack ? 'can-attack' : ''} ${isShield ? 'is-shield' : ''} ${isSelectedAttacker ? 'selected-attacker' : ''} ${isTapped ? 'tapped' : ''} ${sickClass} ${frozenClass} ${targetableClass} ${animClass}`;
   token.classList.add('battlefield-card');
+  token.dataset.creature = creature.instanceId;
+  if (lungingIds.has(creature.instanceId)) token.classList.add('is-lunging');
   const statPlaque = token.querySelector<HTMLElement>('.vintage-pt-plaque');
   if (statPlaque) {
     statPlaque.innerHTML = `<img src="/icons/sword.png" class="plaque-icon" alt="" /> ${creature.power} <span class="plaque-divider">/</span> <img src="/icons/hp.png" class="plaque-icon" alt="" /> ${creature.currentToughness}`;
@@ -1141,6 +1143,89 @@ function showFloatingEffect(type: 'damage' | 'heal' | 'shield' | 'combo', text: 
     triggerTransientClass(targetBanner, 'rostrum-heal-pulse', 450);
   }
 }
+
+// --- Attack animation ---
+const lungingIds = new Set<string>();
+const LUNGE_MS = 440;
+
+function fighterElement(id: string): HTMLElement | null {
+  if (id === 'enemy_hero') return enemyAvatar;
+  if (id === 'player_hero') return playerAvatar;
+  return document.querySelector<HTMLElement>(`[data-creature="${id}"]`);
+}
+
+// A still copy that survives the board being redrawn underneath it
+function ghostOf(el: HTMLElement, rect: DOMRect): HTMLElement {
+  const ghost = el.cloneNode(true) as HTMLElement;
+  ghost.removeAttribute('data-creature');
+  ghost.classList.add('attack-ghost');
+  Object.assign(ghost.style, { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
+  floatingLayer.appendChild(ghost);
+  return ghost;
+}
+
+function hitNumber(rect: DOMRect, amount: number, dies: boolean) {
+  const el = document.createElement('div');
+  el.className = 'floating-fx fx-damage fx-creature';
+  el.innerText = dies ? `-${amount} ☠` : `-${amount}`;
+  el.style.left = `${rect.left + rect.width / 2}px`;
+  el.style.top = `${rect.top + rect.height / 2}px`;
+  floatingLayer.appendChild(el);
+  window.setTimeout(() => el.remove(), 900);
+}
+
+engine.onAttack = ({ attackerId, targetId, dealt, taken, targetDies, attackerDies }) => {
+  const attacker = fighterElement(attackerId);
+  const target = fighterElement(targetId);
+  if (!attacker || !target) return;
+  const from = attacker.getBoundingClientRect();
+  const to = target.getBoundingClientRect();
+  const isCreature = !targetId.endsWith('_hero');
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (isCreature) hitNumber(to, dealt, targetDies);
+    if (taken > 0) hitNumber(from, taken, attackerDies);
+    return;
+  }
+
+  const victim = isCreature ? ghostOf(target, to) : null;
+  const ghost = ghostOf(attacker, from);
+  const ids = isCreature ? [attackerId, targetId] : [attackerId];
+  ids.forEach(id => lungingIds.add(id));
+  attacker.classList.add('is-lunging');
+  if (isCreature) target.classList.add('is-lunging');
+
+  // Stop just short of the middle of the target
+  const dx = (to.left + to.width / 2 - (from.left + from.width / 2)) * 0.85;
+  const dy = (to.top + to.height / 2 - (from.top + from.height / 2)) * 0.85;
+  ghost.animate(
+    [
+      { transform: 'translate(0, 0) scale(1)' },
+      { transform: `translate(${dx}px, ${dy}px) scale(1.12)`, offset: 0.45, easing: 'ease-in' },
+      { transform: `translate(${dx}px, ${dy}px) scale(1.12)`, offset: 0.6 },
+      { transform: 'translate(0, 0) scale(1)' }
+    ],
+    { duration: LUNGE_MS, fill: 'forwards' }
+  );
+
+  window.setTimeout(() => {
+    if (isCreature) hitNumber(to, dealt, targetDies);
+    if (taken > 0) hitNumber(from, taken, attackerDies);
+    victim?.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 160 });
+  }, LUNGE_MS * 0.45);
+
+  window.setTimeout(() => {
+    ids.forEach(id => {
+      lungingIds.delete(id);
+      fighterElement(id)?.classList.remove('is-lunging');
+    });
+    for (const [el, dies] of [[ghost, attackerDies], [victim, targetDies]] as const) {
+      if (!el) continue;
+      if (!dies) el.remove();
+      else el.animate([{ opacity: 1 }, { opacity: 0, filter: 'grayscale(1) brightness(0.4)' }], { duration: 320 }).onfinish = () => el.remove();
+    }
+  }, LUNGE_MS);
+};
 
 engine.onFloatingEffect = (type, text, target) => {
   showFloatingEffect(type, text, target);
