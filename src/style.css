@@ -3290,3 +3290,4 @@ button.passive-chip.ready { cursor: pointer; animation: ready-pulse 1s ease-in-o
 .is-lunging, .is-lunging * { visibility: hidden !important; }
 .attack-ghost { position: fixed !important; margin: 0 !important; z-index: 80; pointer-events: none; visibility: visible !important; animation: none !important; transition: none !important; }
 .floating-fx.fx-creature { z-index: 95; font-size: 1.3rem; }
+.boss-trick { display: block; margin-top: 4px; padding-top: 4px; border-top: 2px dashed var(--ink); font-size: 0.72rem; line-height: 1.15; }

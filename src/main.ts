@@ -1,3 +1,4 @@
+import { FLOOR_BOSSES } from './enemies';
 import { clearRun, readRun, writeRun } from './save';
 import { DIFFICULTIES, unlockedTier, unlockTier } from './difficulty';
 import './style.css';
@@ -761,7 +762,8 @@ function renderMap() {
       const nodeEl = document.createElement('div');
       const statusClass = node.isCompleted ? 'completed' : (node.isAvailable ? 'available' : 'locked');
       nodeEl.className = `map-node-item ${statusClass} type-${node.type.toLowerCase()}`;
-      nodeEl.title = `${node.title} (${node.type})`;
+      const bossTrick = node.type === 'BOSS' ? FLOOR_BOSSES[node.floor]?.trick : undefined;
+      nodeEl.title = `${node.title} (${node.type})` + (bossTrick ? `\n${bossTrick.name}: ${bossTrick.text}` : '');
 
       const iconHtml = node.icon.startsWith('/')
         ? `<img src="${node.icon}" alt="${node.title}" class="map-node-img" />`
@@ -904,7 +906,9 @@ function renderArena() {
   enemyIntent.style.display = intent ? 'block' : 'none';
   if (intent) {
     enemyIntent.className = `enemy-intent intent-${intent.type.toLowerCase()}`;
-    enemyIntent.innerHTML = `<span class="intent-kind">NEXT: ${intent.type}</span> ${intent.label}`;
+    const trick = engine.currentEncounter?.trick;
+    enemyIntent.innerHTML = `<span class="intent-kind">NEXT: ${intent.type}</span> ${intent.label}`
+      + (trick ? `<span class="boss-trick" title="${trick.text}"><b>${trick.name}:</b> ${trick.text}</span>` : '');
   }
 
   const ultimate = ULTIMATES[engine.selectedHeroClass?.id || ''];
