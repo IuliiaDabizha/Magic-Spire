@@ -84,7 +84,7 @@ export const CARD_IMAGE_MAP: Record<string, string> = {
   cinder_spark: '/art/cinder_spark.png',
   venom_fang: '/art/venom_fang.png',
   ash_elemental: '/art/ash_elemental.png',
-  cinder_elemental: '/art/ash_elemental.png',
+  cinder_elemental: '/art/cinder_elemental.png',
   magma_imp: '/art/cinder_spark.png',
   plague_viper: '/art/plague_viper.png',
   cinder_mirror_ward: '/art/cinder_mirror_ward.png',
@@ -105,21 +105,29 @@ export const CARD_IMAGE_MAP: Record<string, string> = {
   void_chronomancer: '/art/void_chronomancer.png',
   abyssal_dreadknight: '/art/abyssal_dreadknight.png',
   brass_automaton: '/art/brass_automaton.png',
-  risen_ghoul: '/art/ancient_lich.png',
-  bone_wraith: '/art/void_chronomancer.png',
-  spore_basilisk: '/art/plague_viper.png',
-  venomfang_basilisk: '/art/plague_viper.png',
-  caustic_slime: '/art/venom_hydra.png',
-  plague_reaver: '/art/plague_alchemist.png',
-  graveyard_banshee: '/art/vampire_nighthawk.png',
-  mirror_construct: '/art/aegis_reactor.png',
-  rune_sentinel: '/art/iron_shieldbearer.png',
-  magma_golem: '/art/brass_automaton.png',
-  abyssal_wyrm: '/art/ember_drake.png',
-  goblin_bombardier: '/art/cinder_spark.png'
+  risen_ghoul: '/art/risen_ghoul.png',
+  bone_wraith: '/art/bone_wraith.png',
+  spore_basilisk: '/art/spore_basilisk.png',
+  venomfang_basilisk: '/art/venomfang_basilisk.png',
+  caustic_slime: '/art/caustic_slime.png',
+  plague_reaver: '/art/plague_reaver.png',
+  graveyard_banshee: '/art/graveyard_banshee.png',
+  mirror_construct: '/art/mirror_construct.png',
+  rune_sentinel: '/art/rune_sentinel.png',
+  magma_golem: '/art/magma_golem.png',
+  abyssal_wyrm: '/art/abyssal_wyrm.png',
+  goblin_bombardier: '/art/cinder_spark.png',
+  elder_barkwall: '/art/elder_barkwall.png',
+  hobgoblin_bombardier: '/art/hobgoblin_bombardier.png',
+  gale_spirit: '/art/gale_spirit.png',
+  scrap_golem: '/art/scrap_golem.png',
+  venomroot_hydra: '/art/venomroot_hydra.png',
+  obsidian_barrier: '/art/obsidian_barrier.png',
+  goblin_runt: '/art/goblin_runt.png',
+  crimson_thrall: '/art/crimson_thrall.png',
 };
 
-export const ART_VERSION = 'v=20261218_gen2';
+export const ART_VERSION = 'v=20261218_enemies';
 
 export function getCardArtImage(cardKey: string, cardName: string = '', directImageUrl?: string): string | null {
   const cleanKey = (cardKey || '').toLowerCase().trim();

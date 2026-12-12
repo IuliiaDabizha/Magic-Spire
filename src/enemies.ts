@@ -12,7 +12,9 @@ export function makeEnemyCard(
   explicitArtKey?: string
 ): Card {
   const n = (name || '').toLowerCase();
-  let artKey = explicitArtKey || key;
+  // An enemy with a picture of its own uses it; the others borrow a related card's
+  const ownKey = n.replace(/[^a-z]+/g, '_');
+  let artKey = CARD_IMAGE_MAP[ownKey] ? ownKey : explicitArtKey || key;
   if (!CARD_IMAGE_MAP[artKey]) {
     if (n.includes('alchemist') || n.includes('reaver') || n.includes('plague')) artKey = 'plague_alchemist';
     else if (n.includes('hydra') || n.includes('slime')) artKey = 'venom_hydra';
