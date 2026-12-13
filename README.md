@@ -1,42 +1,62 @@
-# Magic Spire: The Gathering Roguelike
+# Magic Spire
 
-A turn-based, deck-building fantasy web game combining **TCG / Magic: The Gathering mechanics** with a **5-floor roguelike dungeon climb, gold economy, card shop, and rich variety of card types**.
+A deck-building roguelike card battler that runs in your browser. Pick one of three heroes, climb five Sanctums, draft new cards after each fight and defeat the boss waiting at the top of each floor. Lose, and you start again with what you have learned.
+
+Written in TypeScript with Vite, with pixel art and music generated in the browser through Web Audio. There is no backend: profiles and saved runs stay in your browser.
+
+![Choosing a hero and opening the map](docs/climb.gif)
+
+## The Game
+
+**Fight.** Spend mana to summon creatures, cast spells and raise shields. Enemies show what they will do next, so you can block it, race it or counter it.
+
+![Playing a card, attacking and the enemy's turn](docs/battle.gif)
+
+**Win and grow.** Each victory pays gold and lets you draft one of three cards into your deck. Shops, shrines and campfires let you shape it further.
+
+![Landing the final blow and drafting a card](docs/victory.gif)
+
+- **3 heroes**, each with a passive trait and a charged ultimate
+- **69 cards:** creatures, spells, wards, relics, auras and potions
+- **5 bosses**, each with its own rule that changes how you fight
+- **3 difficulty levels**, unlocked by winning
+- **Saved runs**, so you can close the tab and continue later
 
 ---
 
-## Quick Start with Docker
-
-The project comes fully containerized with a multi-stage `Dockerfile` and `docker-compose.yml` served via Nginx.
+## How to Run
 
 ```bash
-cd ~/project1
+git clone git@github.com:IuliiaDabizha/Magic-Spire.git
+cd Magic-Spire
+```
 
-# Start the game container
+### With Docker (recommended)
+
+```bash
 docker compose up -d --build
 ```
 
-Open your browser to:
-**`http://localhost:8000`**
+Open **http://localhost:8000**. To stop it:
 
-To stop the container:
 ```bash
 docker compose down
 ```
 
----
+After pulling changes, run the `up` command again to rebuild.
 
-## Running Locally (without Docker)
+### With Node.js (20 or newer)
 
 ```bash
-cd ~/project1
 npm install
 npm run dev
 ```
-Open **`http://localhost:5173`** in your browser.
+
+Open **http://localhost:5173**. `npm run build` type-checks and builds the production files into `dist/`.
 
 ---
 
-## Key Features
+## Game Reference
 
 ### Heroes
 | Hero | HP | Passive | Ultimate |
@@ -69,6 +89,11 @@ The Ultimate charges by playing cards and slaying creatures (8 charges) and carr
 ### Progression
 Finished runs award **Vault Gold**, spent in the card Archive to unlock eight exclusive cards.
 
+### Difficulty and saving
+- **Three difficulty levels:** Ascent, Trial and Torment. Winning a run unlocks the next one.
+- **Boss rules:** each boss changes how you have to fight. The rule is shown on its plate and on the map.
+- **Saved runs:** your run is saved between actions, per profile. Reloading during a fight restarts that fight.
+
 ### Controls
 `1`-`8` play a card · `E` end turn · `U` ultimate · `M` music on/off · `Esc` / right-click cancel targeting. The Audio button mutes everything.
 
@@ -77,13 +102,16 @@ Finished runs award **Vault Gold**, spent in the card Archive to unlock eight ex
 ## Project Structure
 
 ```
-project1/
+Magic-Spire/
 ├── Dockerfile              # Multi-stage production build (Node 24 -> Nginx Alpine)
 ├── docker-compose.yml      # Service configuration (mapped to 8000:80)
 ├── nginx.conf              # Production Nginx server configuration
 ├── index.html              # Main menu, combat arena, shop, and modal dialogs
 ├── package.json            # Scripts & dependencies (Vite + TypeScript)
 ├── tsconfig.json           # Modern TypeScript configuration
+├── public/                 # Card art, portraits, backgrounds, icons
+├── docs/                   # GIFs shown in this README
+├── scripts/                # Card art generator, pixelator and card audit
 └── src/
     ├── types.ts            # Interfaces (Card, CreatureInstance, CardType, Rarity, ScreenView)
     ├── cards.ts            # 69-card catalog, generator helpers, shop inventory logic
