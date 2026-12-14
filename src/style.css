@@ -2926,7 +2926,6 @@ img.legend-mini,
   .brand-title-clean { font-size: 1.5rem; }
   .vintage-guide-cards-grid,
   .services-roster-grid { grid-template-columns: repeat(2, 1fr); }
-  .shop-cards-grid { grid-template-columns: repeat(2, 1fr); }
 }
 
 @media (max-height: 760px) {
@@ -3345,4 +3344,35 @@ body.arena-active .enemy-rostrum .shield-counter-badge { padding: 0 5px; font-si
   body.arena-active .enemy-rostrum .hero-defense-group { gap: 2px; }
   body.arena-active .enemy-rostrum .enemy-intent { padding: 1px 6px; font-size: 0.68rem; line-height: 1.05; }
   body.arena-active .enemy-rostrum .boss-trick { font-size: 0.6rem; line-height: 1.05; margin-top: 1px; padding-top: 1px; }
+}
+/* Anchored by an edge, so long messages grow away from the screen border */
+.floating-fx.fx-on-player, .floating-fx.fx-on-enemy { transform: none; white-space: nowrap; animation-name: fxRise; }
+@keyframes fxRise {
+  0% { opacity: 0; transform: translateY(8px) scale(0.85); }
+  25% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-12px); }
+}
+/* Narrow windows (about 1100px) */
+.shop-bazaar-frame { overflow-y: auto; justify-content: safe center; }
+@media (max-width: 860px) { .shop-cards-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 1150px) {
+  .global-game-header { padding-inline: 8px; }
+  .global-game-header * { white-space: nowrap; }
+  #header-btn-account { max-height: calc(var(--header-h) - 8px); padding-block: 0; line-height: 1.1; overflow: hidden; }
+  .player-rostrum .shield-counter-badge, .player-rostrum .gold-counter-badge { font-size: 0.56rem; padding-inline: 4px; gap: 3px; min-width: 0; }
+  body.arena-active .battlefield-card .vintage-pt-plaque { font-size: 0.5rem; padding: 1px 2px; gap: 1px; white-space: nowrap; max-width: 100%; }
+  body.arena-active .battlefield-card .plaque-icon { width: 9px; height: 9px; }
+  body.arena-active .battlefield-card .token-ailments { left: 1px; }
+  body.arena-active .battlefield-card .token-ailments .status-badge { font-size: 0.44rem; padding: 0 2px; }
+  body.arena-active .battlefield-card .token-state-pip { font-size: 0.4rem; padding: 0 2px; right: 0; }
+}
+@media (max-height: 640px) {
+  body.arena-active .enemy-rostrum .foe-title { display: none; }
+  body.arena-active .enemy-rostrum { margin-block: 1px; max-height: calc(100% - 2px); }
+}
+@media (max-width: 1150px) {
+  .global-game-header { gap: 6px; }
+  .global-game-header > * { gap: 4px; min-width: 0; }
+  .global-game-header button, .global-game-header .header-brand, .global-game-header [class*="badge"], .global-game-header [class*="pill"], .global-game-header [class*="chip"] { padding-inline: 5px; font-size: 0.58rem; }
+  .global-game-header .header-brand * { font-size: 0.66rem; letter-spacing: 0; }
 }

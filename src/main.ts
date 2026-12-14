@@ -493,7 +493,25 @@ function renderCreatureToken(
 }
 
 // --- Screen Switching & UI Refresh ---
+// Cards in hand must show their whole rules text: give up picture height first, then type size
+function fitHandText() {
+  document.querySelectorAll<HTMLElement>('.hand-shelf-zone .vintage-card').forEach(card => {
+    const art = card.querySelector<HTMLElement>('.vintage-art-window');
+    const box = card.querySelector<HTMLElement>('.vintage-card-textbox');
+    const text = card.querySelector<HTMLElement>('.vintage-card-description');
+    if (!art || !box || !text || !box.clientHeight) return;
+    art.style.height = '';
+    text.style.fontSize = '';
+    const cut = () => box.scrollHeight > box.clientHeight + 1 || text.scrollHeight > text.clientHeight + 1;
+    for (let height = art.offsetHeight - 4; height >= 26 && cut(); height -= 4) art.style.height = `${height}px`;
+    for (let size = parseFloat(getComputedStyle(text).fontSize) - 0.5; size >= 7 && cut(); size -= 0.5) text.style.fontSize = `${size}px`;
+  });
+}
+window.addEventListener('resize', () => requestAnimationFrame(fitHandText));
+document.fonts.ready.then(fitHandText);
+
 function updateUI() {
+  requestAnimationFrame(fitHandText);
   syncHeaderProfile();
   document.body.classList.toggle('arena-active', engine.currentScreen === 'ARENA');
 
@@ -1103,29 +1121,50 @@ function renderShop() {
   shopBtnReroll.innerHTML = `<img src="/icons/gold.png" class="mini-icon" alt="" /> Restock Goods (${engine.price(15)} Gold)`;
 }
 
-// --- Staggered Floating Combat FX ---
-let floatingStackCounter = 0;
+// --- Floating Combat FX ---
+// Numbers queue in an empty column of the board, one slot each, so none covers another or any text:
+// the hero's above their panel, the enemy's under the control strip at the right edge.
+const FX_SLOT_PX = 38;
 function showFloatingEffect(type: 'damage' | 'heal' | 'shield' | 'combo', text: string, target: 'player' | 'enemy') {
   const el = document.createElement('div');
-  el.className = `floating-fx fx-${type}`;
+  el.className = `floating-fx fx-${type} fx-on-${target}`;
   el.innerText = text;
 
   const targetEl = target === 'player' ? playerAvatar : enemyAvatar;
   const targetBanner = target === 'player' ? playerHeroBanner : enemyHeroBanner;
   const rect = targetEl.getBoundingClientRect();
 
-  const slot = floatingStackCounter % 3;
-  floatingStackCounter += 1;
-  const xOffsets = target === 'player' ? [68, 112, 34] : [48, 108, -6];
+  const active = [...floatingLayer.querySelectorAll<HTMLElement>(`.fx-on-${target}`)];
+  // A repeat of a message still on screen is counted rather than stacked
+  const same = active.find(e => e.dataset.text === text);
+  const count = same ? Number(same.dataset.count) + 1 : 1;
+  el.dataset.text = text;
+  el.dataset.count = String(count);
+  if (count > 1) el.innerText = `${text} ×${count}`;
 
-  const clampedX = Math.max(98, Math.min(window.innerWidth - 110, rect.left + rect.width / 2 + xOffsets[slot]));
-  const rawY = target === 'player'
-    ? rect.top - 12 - slot * 22
-    : Math.max(154, rect.bottom + 10 + slot * 20);
-  const clampedY = Math.max(106, Math.min(window.innerHeight - 30, rawY));
+  const column = target === 'player' ? 6 : 5;
+  const taken = new Set(active.filter(e => e !== same).map(e => Number(e.dataset.slot)));
+  let slot = same ? Number(same.dataset.slot) : 0;
+  same?.remove();
+  if (!same) {
+    while (taken.has(slot)) slot += 1;
+    // Column full: the oldest message makes way
+    if (slot >= column) {
+      slot = Number(active[0].dataset.slot);
+      active[0].remove();
+    }
+  }
+  el.dataset.slot = String(slot);
 
-  el.style.left = `${clampedX}px`;
-  el.style.top = `${clampedY}px`;
+  if (target === 'player') {
+    const panel = playerHeroBanner!.getBoundingClientRect();
+    el.style.left = `${panel.left + 4}px`;
+    el.style.top = `${panel.top - 22 - slot * FX_SLOT_PX}px`;
+  } else {
+    const strip = document.getElementById('arena-control-strip')!.getBoundingClientRect();
+    el.style.right = '18px';
+    el.style.top = `${strip.bottom + 40 + slot * FX_SLOT_PX}px`;
+  }
   floatingLayer.appendChild(el);
   window.setTimeout(() => el.remove(), 1250);
 
