@@ -3292,3 +3292,57 @@ button.passive-chip.ready { cursor: pointer; animation: ready-pulse 1s ease-in-o
 .floating-fx.fx-creature { z-index: 95; font-size: 1.3rem; }
 .boss-trick { display: block; margin-top: 4px; padding-top: 4px; border-top: 2px dashed var(--ink); font-size: 0.72rem; line-height: 1.15; }
 .enemy-rostrum:has(.boss-trick) #enemy-role-label { display: none; }
+
+/* ---- Nothing on top of anything else ---- */
+/* Burn/Poison stack at the left of the picture, clear of the name, keywords and stats */
+.token-ailments { left: 6px; right: auto; top: 34px; flex-direction: column; align-items: flex-start; gap: 2px; }
+.token-ailments .status-badge { font-size: 0.55rem; line-height: 1.2; padding: 0 4px; white-space: nowrap; }
+
+/* Enemy plate: statuses get their own line and everything stays inside the frame */
+body.arena-active .enemy-rostrum { justify-content: flex-start; gap: 4px; padding-block: 5px; }
+body.arena-active .enemy-rostrum .hero-title-row { flex-wrap: wrap; row-gap: 2px; column-gap: 6px; }
+body.arena-active .enemy-rostrum .hero-title-row h3 { flex-basis: 100%; }
+.enemy-rostrum .status-badge { font-size: 0.55rem; white-space: nowrap; }
+body.arena-active .enemy-rostrum .enemy-intent { padding: 3px 8px; font-size: 0.74rem; line-height: 1.15; }
+body.arena-active .enemy-rostrum .boss-trick { font-size: 0.64rem; margin-top: 2px; padding-top: 2px; }
+body.arena-active .enemy-rostrum .hero-defense-group { gap: 3px; }
+.enemy-rostrum:has(.status-badge) #enemy-role-label,
+.enemy-rostrum:has(#enemy-shield-badge:not([style*="none"])) #enemy-role-label { display: none; }
+@media (max-height: 760px) {
+  body.arena-active .enemy-rostrum { margin-block: 3px; max-height: calc(100% - 6px); }
+  body.arena-active .enemy-rostrum .hero-avatar { width: 42px; height: 42px; min-width: 42px; }
+}
+
+/* Many relics wrap onto a second row instead of running under the buttons */
+.arena-top-strip { gap: 10px; }
+.arena-top-strip .nav-left { flex: 1 1 auto; min-width: 0; }
+.arena-top-strip .nav-left > button, .arena-top-strip .nav-left > .compact-banner-tag { flex-shrink: 0; white-space: nowrap; }
+.arena-top-strip .nav-left > :not(button) .passive-chip { white-space: nowrap; }
+.arena-top-strip .inline-relics-strip { flex: 1 1 auto; flex-wrap: wrap; gap: 2px 6px; max-height: 41px; }
+.arena-top-strip #active-passives-list { display: flex; flex-wrap: wrap; gap: 2px 6px; min-width: 0; flex: 1 1 0; }
+.arena-top-strip .passive-chip { padding: 0 6px; font-size: 0.68rem; line-height: 1.35; white-space: nowrap; }
+
+/* The targeting hint wraps inside its own space, never under the buttons */
+.arena-control-strip .combat-controls-group { flex-shrink: 0; }
+.arena-control-strip .combat-ticker-wrap { overflow: hidden; }
+.arena-control-strip .combat-target-hint { flex: 0 1 auto; min-width: 0; white-space: normal; line-height: 1.35; font-size: 0.6rem; }
+.arena-control-strip .combat-target-hint:not([style*="none"]) ~ .combat-ticker-text { display: none; }
+
+/* Long card types wrap rather than being cut off */
+.ribbon-text { white-space: normal; line-height: 0.85; overflow: visible; font-size: 0.92em; }
+#shop-cards-grid .vintage-card-description { font-size: 0.6rem; line-height: 1.1; }
+/* The newest log entry is always readable in full; older text drops away whole */
+.arena-control-strip .combat-ticker-text { white-space: normal; font-size: 0.86rem; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+/* In the shop the picture gives up room so the whole description shows */
+#shop-cards-grid .vintage-art-window { flex: 0 1 auto; min-height: 56px; }
+#shop-cards-grid .vintage-card-textbox { flex: 1 0 auto; }
+/* Boss plates carry the most: shield sits compactly and short windows drop the HP-row spacing */
+body.arena-active .enemy-rostrum .shield-counter-badge { padding: 0 5px; font-size: 0.6rem; align-self: flex-start; }
+@media (max-height: 760px) {
+  body.arena-active .enemy-rostrum { gap: 2px; padding-block: 3px; }
+  body.arena-active .enemy-rostrum .hero-title-row { row-gap: 0; }
+  body.arena-active .enemy-rostrum .hero-meta-group { gap: 1px; }
+  body.arena-active .enemy-rostrum .hero-defense-group { gap: 2px; }
+  body.arena-active .enemy-rostrum .enemy-intent { padding: 1px 6px; font-size: 0.68rem; line-height: 1.05; }
+  body.arena-active .enemy-rostrum .boss-trick { font-size: 0.6rem; line-height: 1.05; margin-top: 1px; padding-top: 1px; }
+}

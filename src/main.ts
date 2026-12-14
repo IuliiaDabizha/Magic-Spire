@@ -1667,9 +1667,8 @@ function renderAuthModalContent() {
         <p class="input-label">Select Your Character Portrait:</p>
         <div class="avatar-select-grid">
           ${AVATAR_OPTIONS.map((opt, i) => `
-            <div class="avatar-option ${i === 0 ? 'selected' : ''}" data-avatar-url="${opt.url}">
+            <div class="avatar-option ${i === 0 ? 'selected' : ''}" data-avatar-url="${opt.url}" title="${opt.name}">
               <img src="${opt.url}" alt="${opt.name}" />
-              <span>${opt.name}</span>
             </div>
           `).join('')}
         </div>
