@@ -37,7 +37,7 @@ export const AVATAR_OPTIONS = [
   { id: 'arcanist', name: 'Aether Arcanist', url: '/portraits/player_arcanist.png?v=pix' },
   { id: 'templar', name: 'Solar Templar', url: '/portraits/player_templar.png?v=pix' },
   { id: 'berserker', name: 'Chaos Berserker', url: '/portraits/player_berserker.png?v=pix' },
-  { id: 'wanderer', name: 'Planeswalker', url: '/portraits/player_default.png?v=pix' }
+  { id: 'wanderer', name: 'Wanderer', url: '/portraits/player_default.png?v=pix' }
 ];
 
 export const SPIRE_LEGENDS: PlayerProfile[] = [

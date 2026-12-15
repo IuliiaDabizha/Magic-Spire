@@ -235,7 +235,7 @@ export const CARD_DATABASE: Record<string, Omit<Card, 'id'>> = {
     description: 'Haste. Fierce, reckless vanguard attack.'
   },
   deadly_recluse: {
-    name: 'Deadly Recluse',
+    name: 'Venom Weaver',
     manaCost: 2,
     type: 'CREATURE',
     rarity: 'UNCOMMON',
@@ -274,7 +274,7 @@ export const CARD_DATABASE: Record<string, Omit<Card, 'id'>> = {
     description: 'Flying. Swift aerial talon strikes.'
   },
   vampire_nighthawk: {
-    name: 'Vampire Nighthawk',
+    name: 'Duskwing Vampire',
     manaCost: 3,
     type: 'CREATURE',
     rarity: 'RARE',
@@ -313,7 +313,7 @@ export const CARD_DATABASE: Record<string, Omit<Card, 'id'>> = {
     description: 'Torrent of fluid elemental power.'
   },
   serra_angel: {
-    name: 'Serra Angel',
+    name: 'Dawnwing Angel',
     manaCost: 5,
     type: 'CREATURE',
     rarity: 'RARE',
@@ -326,7 +326,7 @@ export const CARD_DATABASE: Record<string, Omit<Card, 'id'>> = {
     description: 'Flying. Winged avatar of divine retribution.'
   },
   colossal_dreadmaw: {
-    name: 'Colossal Dreadmaw',
+    name: 'Colossal Ironmaw',
     manaCost: 6,
     type: 'CREATURE',
     rarity: 'COMMON',
@@ -339,7 +339,7 @@ export const CARD_DATABASE: Record<string, Omit<Card, 'id'>> = {
     description: 'Apex prehistoric behemoth that stamps out enemy ranks.'
   },
   shivan_hellkite: {
-    name: 'Shivan Hellkite',
+    name: 'Cinderpeak Hellkite',
     manaCost: 6,
     type: 'CREATURE',
     rarity: 'MYTHIC',
@@ -435,7 +435,7 @@ export const CARD_DATABASE: Record<string, Omit<Card, 'id'>> = {
     description: 'Haste, Deathtouch. Strikes instantly from shadows; any damage dealt is lethal.'
   },
   sun_titan: {
-    name: 'Sun Titan',
+    name: 'Dawnforged Titan',
     manaCost: 6,
     type: 'CREATURE',
     rarity: 'RARE',
@@ -451,7 +451,7 @@ export const CARD_DATABASE: Record<string, Omit<Card, 'id'>> = {
       sound.playSpell();
       ctx.healHero('player', 6);
       ctx.addShieldToHero('player', 4);
-      ctx.log('☀️ Sun Titan descended: Restored 6 HP and gained +4 Shield!');
+      ctx.log('☀️ Dawnforged Titan descended: Restored 6 HP and gained +4 Shield!');
     }
   },
   drakon_hatchling: {
@@ -560,7 +560,7 @@ export const CARD_DATABASE: Record<string, Omit<Card, 'id'>> = {
   // DIRECT SPELLS - Varied Mana Costs
   // ==========================================
   lightning_bolt: {
-    name: 'Lightning Bolt',
+    name: 'Storm Lance',
     manaCost: 1,
     type: 'SPELL',
     rarity: 'COMMON',
@@ -573,12 +573,12 @@ export const CARD_DATABASE: Record<string, Omit<Card, 'id'>> = {
       sound.playSpell();
       if (!targetId || targetId === 'enemy_hero') {
         ctx.dealDamageToHero('enemy', 3);
-        ctx.log('⚡ Lightning Bolt struck the enemy Hero for 3 damage!');
+        ctx.log('⚡ Storm Lance struck the enemy Hero for 3 damage!');
       } else {
         const targetCreature = ctx.enemyBoard.find(c => c.instanceId === targetId);
         if (targetCreature) {
           targetCreature.currentToughness -= 3;
-          ctx.log(`⚡ Lightning Bolt struck ${targetCreature.name} for 3 damage!`);
+          ctx.log(`⚡ Storm Lance struck ${targetCreature.name} for 3 damage!`);
           if (targetCreature.currentToughness <= 0) {
             ctx.destroyCreature(targetId);
           }
@@ -587,7 +587,7 @@ export const CARD_DATABASE: Record<string, Omit<Card, 'id'>> = {
     }
   },
   giant_growth: {
-    name: 'Giant Growth',
+    name: 'Verdant Surge',
     manaCost: 1,
     type: 'SPELL',
     rarity: 'COMMON',
@@ -601,15 +601,15 @@ export const CARD_DATABASE: Record<string, Omit<Card, 'id'>> = {
       const target = ctx.playerBoard.find(c => c.instanceId === targetId) || ctx.playerBoard[0];
       if (target) {
         buffCreature(target, 3, 3);
-        ctx.log(`🌿 Giant Growth surged through ${target.name} (+3/+3)!`);
+        ctx.log(`🌿 Verdant Surge surged through ${target.name} (+3/+3)!`);
       } else {
         ctx.healHero('player', 3);
-        ctx.log('🌿 Giant Growth restored 3 HP to Hero!');
+        ctx.log('🌿 Verdant Surge restored 3 HP to Hero!');
       }
     }
   },
   doom_blade: {
-    name: 'Doom Blade',
+    name: 'Dusk Blade',
     manaCost: 2,
     type: 'SPELL',
     rarity: 'UNCOMMON',
@@ -623,7 +623,7 @@ export const CARD_DATABASE: Record<string, Omit<Card, 'id'>> = {
       if (targetId) {
         const targetCreature = ctx.enemyBoard.find(c => c.instanceId === targetId);
         if (targetCreature) {
-          ctx.log(`☠️ Doom Blade destroyed ${targetCreature.name}!`);
+          ctx.log(`☠️ Dusk Blade destroyed ${targetCreature.name}!`);
           ctx.destroyCreature(targetId);
         }
       }
@@ -756,7 +756,7 @@ export const CARD_DATABASE: Record<string, Omit<Card, 'id'>> = {
     passiveEffectId: 'MANA_VAULT'
   },
   glorious_anthem: {
-    name: 'Glorious Anthem',
+    name: 'Banner of Valor',
     manaCost: 4,
     type: 'ENCHANTMENT',
     rarity: 'RARE',
@@ -770,7 +770,7 @@ export const CARD_DATABASE: Record<string, Omit<Card, 'id'>> = {
       ctx.playerBoard.forEach(c => {
         buffCreature(c, 1, 1);
       });
-      ctx.log('🌟 Glorious Anthem radiates across your ranks (+1/+1)!');
+      ctx.log('🌟 Banner of Valor radiates across your ranks (+1/+1)!');
     }
   },
 
@@ -1542,12 +1542,12 @@ export function upgradeCard(card: Card): Card {
         sound.playSpell();
         if (!targetId || targetId === 'enemy_hero') {
           ctx.dealDamageToHero('enemy', 5);
-          ctx.log('⚡✨ Overcharged Lightning Bolt struck the enemy Hero for 5 damage!');
+          ctx.log('⚡✨ Overcharged Storm Lance struck the enemy Hero for 5 damage!');
         } else {
           const target = ctx.enemyBoard.find(c => c.instanceId === targetId);
           if (target) {
             target.currentToughness -= 5;
-            ctx.log(`⚡✨ Overcharged Lightning Bolt struck ${target.name} for 5 damage!`);
+            ctx.log(`⚡✨ Overcharged Storm Lance struck ${target.name} for 5 damage!`);
             if (target.currentToughness <= 0) ctx.destroyCreature(targetId);
           }
         }
@@ -1580,10 +1580,10 @@ export function upgradeCard(card: Card): Card {
         const target = ctx.playerBoard.find(c => c.instanceId === targetId) || ctx.playerBoard[0];
         if (target) {
           buffCreature(target, 5, 5);
-          ctx.log(`🌿✨ Ensorcelled Giant Growth surged through ${target.name} (+5/+5)!`);
+          ctx.log(`🌿✨ Ensorcelled Verdant Surge surged through ${target.name} (+5/+5)!`);
         } else {
           ctx.healHero('player', 5);
-          ctx.log('🌿✨ Ensorcelled Giant Growth restored 5 HP to Hero!');
+          ctx.log('🌿✨ Ensorcelled Verdant Surge restored 5 HP to Hero!');
         }
       };
       break;
@@ -1596,7 +1596,7 @@ export function upgradeCard(card: Card): Card {
         if (targetId) {
           const target = ctx.enemyBoard.find(c => c.instanceId === targetId);
           if (target) {
-            ctx.log(`☠️✨ Doom Blade+ banished ${target.name}! Restored 3 HP.`);
+            ctx.log(`☠️✨ Dusk Blade+ banished ${target.name}! Restored 3 HP.`);
             ctx.destroyCreature(targetId);
             ctx.healHero('player', 3);
           }
@@ -1664,7 +1664,7 @@ export function upgradeCard(card: Card): Card {
         ctx.playerBoard.forEach(c => {
           buffCreature(c, 2, 2);
         });
-        ctx.log('Glorious Anthem+ radiates across your ranks (+2/+2 to all friendly minions)!');
+        ctx.log('Banner of Valor+ radiates across your ranks (+2/+2 to all friendly minions)!');
       };
       break;
 

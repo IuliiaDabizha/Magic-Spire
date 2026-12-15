@@ -63,17 +63,17 @@ export function makeEnemyCard(
 // 1. FLOOR BOSSES (Distinct Archetypes & Enrage Mechanics)
 // ==========================================
 export const FLOOR_BOSSES: BossConfig[] = [
-  // Floor 1 Boss: Krenko, Siege Warlord (mixes Siege Automaton + Bombardiers + Burn)
+  // Floor 1 Boss: Grubnak, Siege Warlord (mixes Siege Automaton + Bombardiers + Burn)
   {
-    name: 'Krenko',
+    name: 'Grubnak',
     title: 'Siege Warlord',
     trick: {
       name: 'War Drums',
-      text: 'While Krenko has 3+ creatures, they gain +1 attack as you end your turn.',
+      text: 'While Grubnak has 3+ creatures, they gain +1 attack as you end your turn.',
       onTurnEnd: ctx => {
         if (ctx.enemyBoard.length < 3) return;
         ctx.enemyBoard.forEach(c => { if (!c.keywords.includes('DEFENDER')) c.power += 1; });
-        ctx.log('War Drums: Krenko\'s crowded warband hits harder!');
+        ctx.log('War Drums: Grubnak\'s crowded warband hits harder!');
       }
     },
     avatarEmoji: '',
@@ -96,29 +96,29 @@ export const FLOOR_BOSSES: BossConfig[] = [
         ctx.dealDamageToHero('player', 4);
         ctx.inflictBurn('player', 2);
         ctx.summonCreature(makeEnemyCard('bomber', 'Hobgoblin Bombardier', 3, 1, ['HASTE'], 'goblin_berserker'), 'enemy');
-        ctx.log('Krenko Enraged: Powder Keg Barrage dealt 4 dmg, 2 Burn & summoned a Bombardier!');
+        ctx.log('Grubnak Enraged: Powder Keg Barrage dealt 4 dmg, 2 Burn & summoned a Bombardier!');
       } else if (t % 3 === 1) {
         sound.playSummon();
         ctx.summonCreature(makeEnemyCard('bomber', 'Hobgoblin Bombardier', 2, 2, ['HASTE'], 'goblin_berserker'), 'enemy');
         ctx.summonCreature(makeEnemyCard('siege_wall', 'Brass Barricade', 0, 5, ['TAUNT', 'DEFENDER'], 'brass_automaton'), 'enemy');
-        ctx.log('Krenko deployed a Hobgoblin Bombardier and a Brass Barricade!');
+        ctx.log('Grubnak deployed a Hobgoblin Bombardier and a Brass Barricade!');
       } else if (t % 3 === 2) {
         sound.playAttack();
         ctx.dealDamageToHero('player', 5);
         ctx.inflictBurn('player', 1);
-        ctx.log('Krenko fired Siege Cannons for 5 damage and 1 Burn!');
+        ctx.log('Grubnak fired Siege Cannons for 5 damage and 1 Burn!');
       } else {
         sound.playArtifact();
         ctx.addShieldToHero('enemy', 6);
         ctx.enemyBoard.forEach(c => { c.power += 1; c.currentToughness += 1; c.maxToughness += 1; });
-        ctx.log('Krenko raised +6 Shield and fortified his Siege ranks (+1/+1)!');
+        ctx.log('Grubnak raised +6 Shield and fortified his Siege ranks (+1/+1)!');
       }
     }
   },
 
-  // Floor 2 Boss: Nissa, Venomroot Matriarch
+  // Floor 2 Boss: Sylwen, Venomroot Matriarch
   {
-    name: 'Nissa',
+    name: 'Sylwen',
     title: 'Venomroot Matriarch',
     trick: {
       name: 'Regrowth',
@@ -126,7 +126,7 @@ export const FLOOR_BOSSES: BossConfig[] = [
       onTurnEnd: (ctx, damaged) => {
         if (damaged || ctx.enemyHero.currentHp >= ctx.enemyHero.maxHp) return;
         ctx.healHero('enemy', 5);
-        ctx.log('Regrowth: left alone, Nissa heals 5.');
+        ctx.log('Regrowth: left alone, Sylwen heals 5.');
       }
     },
     avatarEmoji: '',
@@ -149,36 +149,36 @@ export const FLOOR_BOSSES: BossConfig[] = [
         ctx.summonCreature(makeEnemyCard('hydra', 'Venomroot Hydra', 4, 5, ['TAUNT'], 'venom_hydra'), 'enemy');
         ctx.inflictPoison('player', 2);
         ctx.healHero('enemy', 5);
-        ctx.log('Nissa Enraged: Unleashed Venomroot Hydra, +2 Poison & healed 5 HP!');
+        ctx.log('Sylwen Enraged: Unleashed Venomroot Hydra, +2 Poison & healed 5 HP!');
       } else if (t % 3 === 1) {
         sound.playSummon();
         ctx.summonCreature(makeEnemyCard('basilisk', 'Spore Basilisk', 2, 4, ['DEATHTOUCH'], 'plague_viper'), 'enemy');
         ctx.summonCreature(makeEnemyCard('barkwall', 'Elder Barkwall', 0, 7, ['TAUNT', 'DEFENDER'], 'treant_ancient'), 'enemy');
-        ctx.log('Nissa summoned a Deathtouch Spore Basilisk and Elder Barkwall!');
+        ctx.log('Sylwen summoned a Deathtouch Spore Basilisk and Elder Barkwall!');
       } else if (t % 3 === 2) {
         sound.playSpell();
         ctx.dealDamageToHero('player', 3);
         ctx.inflictPoison('player', 2);
-        ctx.log('Nissa cast Toxic Bloom: 3 damage + 2 piercing Poison!');
+        ctx.log('Sylwen cast Toxic Bloom: 3 damage + 2 piercing Poison!');
       } else {
         sound.playArtifact();
         ctx.addShieldToHero('enemy', 6);
         ctx.enemyBoard.forEach(c => { c.power += 2; c.currentToughness += 2; c.maxToughness += 2; });
-        ctx.log('Nissa invoked Verdant Growth: +6 Shield & +2/+2 to all beasts!');
+        ctx.log('Sylwen invoked Verdant Growth: +6 Shield & +2/+2 to all beasts!');
       }
     }
   },
 
-  // Floor 3 Boss: Liliana, Plague Archlich
+  // Floor 3 Boss: Morwenna, Plague Archlich
   {
-    name: 'Liliana',
+    name: 'Morwenna',
     title: 'Plague Archlich',
     trick: {
       name: 'Soul Harvest',
       text: 'Heals 3 whenever one of your creatures dies.',
       onAllyDeath: ctx => {
         ctx.healHero('enemy', 3);
-        ctx.log('Soul Harvest: Liliana feeds on your fallen.');
+        ctx.log('Soul Harvest: Morwenna feeds on your fallen.');
       }
     },
     avatarEmoji: '',
@@ -201,30 +201,30 @@ export const FLOOR_BOSSES: BossConfig[] = [
         ctx.summonCreature(makeEnemyCard('dread', 'Abyssal Dreadknight', 5, 5, ['LIFELINK'], 'abyssal_dreadknight'), 'enemy');
         ctx.dealDamageToHero('player', 4);
         ctx.inflictPoison('player', 2);
-        ctx.log('Liliana Enraged: Raised an Abyssal Dreadknight + 4 dmg & 2 Poison!');
+        ctx.log('Morwenna Enraged: Raised an Abyssal Dreadknight + 4 dmg & 2 Poison!');
       } else if (t % 3 === 1) {
         sound.playSummon();
         ctx.summonCreature(makeEnemyCard('reaver', 'Plague Reaver', 3, 4, ['DEATHTOUCH'], 'plague_alchemist'), 'enemy');
         ctx.summonCreature(makeEnemyCard('banshee', 'Graveyard Banshee', 4, 3, ['FLYING'], 'vampire_nighthawk'), 'enemy');
-        ctx.log('Liliana raised a Plague Reaver and Flying Graveyard Banshee!');
+        ctx.log('Morwenna raised a Plague Reaver and Flying Graveyard Banshee!');
       } else if (t % 3 === 2) {
         sound.playSpell();
         ctx.dealDamageToHero('player', 5);
         ctx.inflictPoison('player', 1);
         ctx.healHero('enemy', 4);
-        ctx.log('Liliana cast Necrotic Drain: 5 dmg, +1 Poison & healed 4 HP!');
+        ctx.log('Morwenna cast Necrotic Drain: 5 dmg, +1 Poison & healed 4 HP!');
       } else {
         sound.playArtifact();
         ctx.addShieldToHero('enemy', 8);
         ctx.inflictBurn('player', 1);
-        ctx.log('Liliana shrouded herself in +8 Shield and cast Hexfire (+1 Burn)!');
+        ctx.log('Morwenna shrouded herself in +8 Shield and cast Hexfire (+1 Burn)!');
       }
     }
   },
 
-  // Floor 4 Boss: Karn, Obsidian Foundry
+  // Floor 4 Boss: Brannoc, Obsidian Foundry
   {
-    name: 'Karn',
+    name: 'Brannoc',
     title: 'Obsidian Foundry',
     trick: {
       name: 'Feedback Coil',
@@ -255,17 +255,17 @@ export const FLOOR_BOSSES: BossConfig[] = [
         ctx.dealDamageToHero('player', 6);
         ctx.inflictBurn('player', 2);
         ctx.addShieldToHero('enemy', 8);
-        ctx.log('Karn Enraged: Cataclysm Forge dealt 6 dmg, 2 Burn & raised +8 Shield!');
+        ctx.log('Brannoc Enraged: Cataclysm Forge dealt 6 dmg, 2 Burn & raised +8 Shield!');
       } else if (t % 3 === 1) {
         sound.playSummon();
         ctx.summonCreature(makeEnemyCard('magma_golem', 'Magma Golem', 2, 8, ['TAUNT'], 'brass_automaton'), 'enemy');
         ctx.summonCreature(makeEnemyCard('ember_drake', 'Ember Drake', 4, 4, ['FLYING'], 'ember_drake'), 'enemy');
-        ctx.log('Karn forged a Magma Golem (Taunt) and Ember Drake (Flying)!');
+        ctx.log('Brannoc forged a Magma Golem (Taunt) and Ember Drake (Flying)!');
       } else if (t % 3 === 2) {
         sound.playAttack();
         ctx.dealDamageToHero('player', 7);
         ctx.inflictBurn('player', 2);
-        ctx.log('Karn unleashed Molten Barrage for 7 damage and 2 Burn!');
+        ctx.log('Brannoc unleashed Molten Barrage for 7 damage and 2 Burn!');
       } else {
         sound.playArtifact();
         ctx.addShieldToHero('enemy', 12);
@@ -275,17 +275,17 @@ export const FLOOR_BOSSES: BossConfig[] = [
           victim.isFrozen = true;
           victim.canAttack = false;
           victim.isTapped = true;
-          ctx.log(`Karn raised +12 Shield and Chrono-Locked [${victim.name}]!`);
+          ctx.log(`Brannoc raised +12 Shield and Chrono-Locked [${victim.name}]!`);
         } else {
-          ctx.log('Karn raised an impenetrable +12 Shield!');
+          ctx.log('Brannoc raised an impenetrable +12 Shield!');
         }
       }
     }
   },
 
-  // Floor 5 Boss: Nicol, Eternal Overlord
+  // Floor 5 Boss: Vharzul, Eternal Overlord
   {
-    name: 'Nicol',
+    name: 'Vharzul',
     title: 'Eternal Overlord',
     trick: {
       name: 'Dragon\'s Greed',
@@ -318,22 +318,22 @@ export const FLOOR_BOSSES: BossConfig[] = [
         ctx.inflictBurn('player', 2);
         ctx.inflictPoison('player', 2);
         ctx.summonCreature(makeEnemyCard('abyssal_wyrm', 'Abyssal Wyrm', 5, 5, ['FLYING'], 'ember_drake'), 'enemy');
-        ctx.log('NICOL ENRAGED: Apex Cataclysm dealt 7 dmg, 2 Burn, 2 Poison + Abyssal Wyrm!');
+        ctx.log('VHARZUL ENRAGED: Apex Cataclysm dealt 7 dmg, 2 Burn, 2 Poison + Abyssal Wyrm!');
       } else if (t % 3 === 1) {
         sound.playSummon();
         ctx.summonCreature(makeEnemyCard('abyssal_wyrm', 'Abyssal Wyrm', 5, 5, ['FLYING'], 'ember_drake'), 'enemy');
         ctx.summonCreature(makeEnemyCard('dread', 'Abyssal Dreadknight', 4, 5, ['TAUNT', 'LIFELINK'], 'abyssal_dreadknight'), 'enemy');
-        ctx.log('Nicol summoned an Abyssal Wyrm and Abyssal Dreadknight!');
+        ctx.log('Vharzul summoned an Abyssal Wyrm and Abyssal Dreadknight!');
       } else if (t % 3 === 2) {
         sound.playSpell();
         ctx.dealDamageToHero('player', 7);
         ctx.inflictBurn('player', 2);
-        ctx.log('Nicol exhaled Elder Dragonfire for 7 damage and 2 Burn!');
+        ctx.log('Vharzul exhaled Elder Dragonfire for 7 damage and 2 Burn!');
       } else {
         sound.playArtifact();
         ctx.addShieldToHero('enemy', 12);
         ctx.enemyBoard.forEach(c => { c.power += 2; c.currentToughness += 2; c.maxToughness += 2; });
-        ctx.log("Nicol enacted Overlord's Tyranny: +12 Shield and +2/+2 to all minions!");
+        ctx.log("Vharzul enacted Overlord's Tyranny: +12 Shield and +2/+2 to all minions!");
       }
     }
   }

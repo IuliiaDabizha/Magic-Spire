@@ -85,7 +85,7 @@ export class MagicSpireEngine {
   private enemyHpAtTurnStart: number = 0;
 
   public playerHero: HeroState = {
-    name: 'Planeswalker',
+    name: 'Wanderer',
     avatarEmoji: '',
     currentHp: 25,
     maxHp: 25,
@@ -97,7 +97,7 @@ export class MagicSpireEngine {
   };
 
   public enemyHero: HeroState = {
-    name: 'Krenko',
+    name: 'Grubnak',
     avatarEmoji: '',
     currentHp: 20,
     maxHp: 20,
@@ -1343,7 +1343,7 @@ export class MagicSpireEngine {
     sound.playDefeat();
     this.phase = 'DEFEAT';
     this.currentScreen = 'ARENA';
-    this.log(`Defeat! Your Planeswalker has fallen before ${this.enemyHero.name}.`);
+    this.log(`Defeat! Your Mage has fallen before ${this.enemyHero.name}.`);
     this.notifyUpdate();
   }
 

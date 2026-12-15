@@ -19,7 +19,7 @@ function getNodeTitleAndIcon(type: MapNodeType, floor: number): { title: string;
     case 'SHOP':
       return { title: "Grimvald's Bazaar", icon: '/icons/node_shop.png' };
     case 'BOSS':
-      const bossNames = ['Krenko', 'Nissa', 'Liliana', 'Karn', 'Nicol Dragon'];
+      const bossNames = ['Grubnak', 'Sylwen', 'Morwenna', 'Brannoc', 'Vharzul Dragon'];
       return { title: `Sanctum Boss: ${bossNames[floor] || 'Archon'}`, icon: '/icons/node_boss.png' };
   }
 }

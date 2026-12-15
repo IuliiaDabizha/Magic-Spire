@@ -79,7 +79,7 @@ The Ultimate charges by playing cards and slaying creatures (8 charges) and carr
 * After turn 20 the Spire damages you every enemy turn.
 
 ### The climb
-* Five Sanctums, each a randomly drawn map of five rows plus a boss (Krenko, Nissa, Liliana, Karn, Nicol). No route ever has two non-combat stops in a row, or more than two per Sanctum.
+* Five Sanctums, each a randomly drawn map of five rows plus a boss (Grubnak, Sylwen, Morwenna, Brannoc, Vharzul). No route ever has two non-combat stops in a row, or more than two per Sanctum.
 * **Skirmishes** and **Elites** (elites also grant a relic). After a win, **draft 1 of 3 cards** or skip for 15 Gold.
 * **Shrines**: eight events, all seen before any repeats.
 * **Campfire**: heal 35% or forge a card into its `+` version.
@@ -111,7 +111,7 @@ Magic-Spire/
 ├── tsconfig.json           # Modern TypeScript configuration
 ├── public/                 # Card art, portraits, backgrounds, icons
 ├── docs/                   # GIFs shown in this README
-├── scripts/                # Card art generator, pixelator and card audit
+├── tests/                  # Game rule tests (npm test)
 └── src/
     ├── types.ts            # Interfaces (Card, CreatureInstance, CardType, Rarity, ScreenView)
     ├── cards.ts            # 69-card catalog, generator helpers, shop inventory logic

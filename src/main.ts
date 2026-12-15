@@ -1530,7 +1530,7 @@ function showHowToPlayModal() {
           <div class="guide-rule-card">
             <div class="guide-card-header">
               <img src="/icons/sword.png" class="guide-card-icon" alt="" />
-              <h4>II. Planeswalker Classes</h4>
+              <h4>II. Mage Classes</h4>
             </div>
             <ul class="guide-rule-list">
               <li><strong>Aether Arcanist:</strong> Gains +1 Shield per spell. Every 3rd spell in a turn deals 3 direct damage!</li>
@@ -1641,7 +1641,7 @@ function renderAuthModalContent() {
         <div class="user-identity">
           <h3>${escapeHtml(user.username)}</h3>
           <p class="joined-date">Initiated into the Order: ${user.joinedDate}</p>
-          <button id="btn-edit-username" class="btn-text-link">Rename Planeswalker</button>
+          <button id="btn-edit-username" class="btn-text-link">Rename Mage</button>
         </div>
       </div>
 
@@ -1670,7 +1670,7 @@ function renderAuthModalContent() {
 
     document.getElementById('btn-edit-username')?.addEventListener('click', () => {
       showConfirmDialog({
-        title: 'Rename Planeswalker',
+        title: 'Rename Mage',
         message: 'Enter a new title for your current profile:',
         okLabel: 'Save Name',
         withInput: true,
@@ -1708,9 +1708,9 @@ function renderAuthModalContent() {
 
     authModalContent.innerHTML = `
       <div class="auth-create-section">
-        <h4>Enlist New Planeswalker</h4>
+        <h4>Enlist New Mage</h4>
         <div class="form-row">
-          <input type="text" id="new-user-name-input" placeholder="Enter Planeswalker Name..." class="game-input" maxlength="${NAME_MAX}" />
+          <input type="text" id="new-user-name-input" placeholder="Enter Mage Name..." class="game-input" maxlength="${NAME_MAX}" />
         </div>
         <p class="input-label">Select Your Character Portrait:</p>
         <div class="avatar-select-grid">
@@ -1726,7 +1726,7 @@ function renderAuthModalContent() {
       </div>
 
       <div class="saved-profiles-section">
-        <h4>Saved Planeswalkers on this Device</h4>
+        <h4>Saved Mages on this Device</h4>
         <div class="switch-users-grid">
           ${switchListHtml}
         </div>
@@ -1864,7 +1864,7 @@ function renderAuthModalContent() {
             <thead>
               <tr>
                 <th class="col-rank">Rank</th>
-                <th class="col-player">Planeswalker</th>
+                <th class="col-player">Mage</th>
                 <th class="col-score">High Score</th>
                 <th class="col-sanctum">Peak Floor</th>
                 <th class="col-wins">Victories</th>
@@ -1923,7 +1923,7 @@ function showVictoryModal() {
 
   openModal(
     'Sovereign of the Spire!',
-    'You crushed the Dragon Overlord Nicol and inscribed your name in the Hall of Fame!',
+    'You crushed the Dragon Overlord Vharzul and inscribed your name in the Hall of Fame!',
     (container) => {
       container.innerHTML = `
         <div class="outcome-summary-box">

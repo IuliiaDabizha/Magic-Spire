@@ -29,7 +29,7 @@ describe('buffs', () => {
     play(e, 'seraph_paragon');
     expect([angel.power, angel.currentToughness]).toEqual([before[0] + 2, before[1] + 2]);
   });
-  it('Glorious Anthem treats a guard the same before and after', () => {
+  it('Banner of Valor treats a guard the same before and after', () => {
     const e = fight();
     play(e, 'iron_shieldbearer');
     play(e, 'glorious_anthem');
