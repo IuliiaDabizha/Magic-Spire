@@ -144,7 +144,7 @@ export const SHRINE_EVENTS: ShrineEvent[] = [
           if (upgradeable.length === 0) return 'All cards in your deck are already Ensorcelled!';
           const target = upgradeable[Math.floor(Math.random() * upgradeable.length)];
           const idx = engine.masterDeck.indexOf(target);
-          engine.masterDeck[idx] = upgradeCard(target);
+          engine.forgeDeckCard(idx);
           sound.playSpell();
           return `The sacred hammer struck true! [${target.name}] has been forged into [${engine.masterDeck[idx].name}]!`;
         }
@@ -214,7 +214,7 @@ export const SHRINE_EVENTS: ShrineEvent[] = [
         description: 'Trade 6 HP for a random Ensorcelled card you do not own.',
         condition: (engine) => engine.playerHero.currentHp > 6,
         effect: (engine) => {
-          const [card] = getRandomRewardCards(1, undefined, engine.masterDeck.map((c: any) => c.key));
+          const [card] = getRandomRewardCards(1, undefined, engine.ownedKeys());
           if (!card) return 'Your reflection has nothing you lack.';
           engine.playerHero.currentHp -= 6;
           const upgraded = upgradeCard(card);

@@ -2008,7 +2008,7 @@ mapBtnMenu.addEventListener('click', () => {
     title: 'Abandon Expedition',
     message: 'Return to Title Screen? Current expedition progress will be reset.',
     okLabel: 'Abandon Run',
-    onConfirm: () => engine.setScreen('MAIN_MENU')
+    onConfirm: abandonRun
   });
 });
 

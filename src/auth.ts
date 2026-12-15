@@ -29,6 +29,7 @@ export interface PlayerProfile {
   isLegend?: boolean;
 }
 
+export const NAME_MAX = 20;
 const STORAGE_USERS_KEY = 'magic_spire_players_v1';
 const STORAGE_CURRENT_USER_KEY = 'magic_spire_current_user_v1';
 
@@ -269,8 +270,24 @@ export class AuthService {
     return this.register(trimmed, '/portraits/player_arcanist.png?v=pix');
   }
 
+  public rename(username: string): PlayerProfile {
+    const trimmed = username.trim().slice(0, NAME_MAX);
+    if (!trimmed) throw new Error('Username cannot be empty');
+    const user = this.getCurrentUser();
+    const allUsers = loadAllUsers();
+    if (Object.values(allUsers).some(u => u.id !== user.id && u.username.toLowerCase() === trimmed.toLowerCase())) {
+      throw new Error('That name is already taken');
+    }
+    user.username = trimmed;
+    allUsers[user.id] = user;
+    saveAllUsers(allUsers);
+    this.currentUser = user;
+    this.onAuthChange?.(user);
+    return user;
+  }
+
   public register(username: string, avatar: string): PlayerProfile {
-    const trimmed = username.trim();
+    const trimmed = username.trim().slice(0, NAME_MAX);
     if (!trimmed) throw new Error('Username cannot be empty');
 
     const allUsers = loadAllUsers();

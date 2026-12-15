@@ -1,5 +1,5 @@
 import { BattleReward, BossConfig, Card, ChargeTrigger, CreatureInstance, EnemyIntent, GameContext, GamePhase, HeroClass, HeroState, MapNode, ScreenView, ShrineEvent } from './types';
-import { createStarterDeck, generateShopInventory, getRandomRewardCards, HERO_CLASSES, instantiateCard, upgradeCard } from './cards';
+import { createStarterDeck, generateShopInventory, getRandomRewardCards, HERO_CLASSES, instantiateCard, upgradeCard, isGuard, buffCreature } from './cards';
 import { getEncounterForNode } from './enemies';
 import { FloorMap, generateFloorMap } from './map';
 import { getRandomShrineEvent, SHRINE_EVENTS } from './events';
@@ -28,7 +28,6 @@ export const ULTIMATES: Record<string, { name: string; desc: string }> = {
   chaos_berserker: { name: 'Rampage', desc: 'Your creatures gain +3 Power and can attack again. 5 damage to the enemy Hero.' }
 };
 
-const isGuard = (c: { keywords: string[] }) => c.keywords.includes('DEFENDER') || c.keywords.includes('SHIELD');
 
 function cardIdentity(card: { key?: string; name: string }): string {
   return (card.key || card.name).trim().toLowerCase();
@@ -256,8 +255,13 @@ export class MagicSpireEngine {
     return Math.round(base * this.tier.prices);
   }
 
+  // Relics in play count as owned even when they were never in the grimoire
+  public ownedKeys(): string[] {
+    return [...this.masterDeck, ...this.activeArtifacts, ...this.activeEnchantments].map(cardIdentity);
+  }
+
   private stockShop(): Card[] {
-    return generateShopInventory(4, undefined, this.masterDeck.map(cardIdentity))
+    return generateShopInventory(4, undefined, this.ownedKeys())
       .map(card => ({ ...card, price: this.price(card.price) }));
   }
 
@@ -315,7 +319,7 @@ export class MagicSpireEngine {
     this.activeWards = [];
     this.spark = run.spark;
     this.pendingNextBattleShield = run.pendingShield;
-    this.shopStock = shop;
+    this.shopStock = shop.filter(c => !this.ownedKeys().includes(cardIdentity(c)));
     this.activeShrineEvent = SHRINE_EVENTS.find(e => e.id === run.eventId) ?? null;
     this.pendingReward = reward;
     this.selectedAttacker = null;
@@ -560,9 +564,7 @@ export class MagicSpireEngine {
       this.addShieldToHero('player', 12);
       this.healHero('player', 6);
       this.playerBoard.forEach(c => {
-        if (!isGuard(c)) c.power += 1;
-        c.currentToughness += 1;
-        c.maxToughness += 1;
+        buffCreature(c, 1, 1);
       });
     } else {
       this.playerBoard.forEach(c => {
@@ -964,7 +966,7 @@ export class MagicSpireEngine {
     let relicName: string | undefined;
     if (this.currentMapNode?.type === 'ELITE') {
       const pool = ['war_horn', 'ring_of_regeneration', 'mana_vault_relic', 'ember_core_relic', 'aegis_reactor'];
-      const unowned = pool.filter(k => !this.activeArtifacts.some(a => a.key === k));
+      const unowned = pool.filter(k => !this.ownedKeys().includes(k));
       if (unowned.length > 0) {
         const relic = instantiateCard(unowned[Math.floor(Math.random() * unowned.length)]);
         this.activeArtifacts.push(relic);
@@ -992,7 +994,7 @@ export class MagicSpireEngine {
       gold: goldEarned,
       skipGold: 15,
       relicName,
-      cards: getRandomRewardCards(3, undefined, this.masterDeck.map(cardIdentity))
+      cards: getRandomRewardCards(3, undefined, this.ownedKeys())
     };
     if (isBoss) {
       this.currentFloorIndex += 1;
@@ -1036,13 +1038,24 @@ export class MagicSpireEngine {
     this.setScreen('MAP');
   }
 
+  // A relic or aura already in play is upgraded along with the grimoire copy
+  public forgeDeckCard(index: number): Card {
+    const forged = upgradeCard(this.masterDeck[index]);
+    this.masterDeck[index] = forged;
+    for (const inPlay of [this.activeArtifacts, this.activeEnchantments]) {
+      const i = inPlay.findIndex(c => cardIdentity(c) === cardIdentity(forged));
+      if (i !== -1) inPlay[i] = { ...forged, charges: Math.min(inPlay[i].charges ?? 0, forged.maxCharges ?? 3) };
+    }
+    return forged;
+  }
+
   public campfireForge(cardId: string): boolean {
     const idx = this.masterDeck.findIndex(c => c.id === cardId);
     if (idx === -1) return false;
     const original = this.masterDeck[idx];
     if (original.isUpgraded) return false;
 
-    this.masterDeck[idx] = upgradeCard(original);
+    this.forgeDeckCard(idx);
     sound.playUpgrade();
     this.log(`Ensorcelled [${original.name}] into [${this.masterDeck[idx].name}]!`);
     this.setScreen('MAP');
@@ -1054,8 +1067,8 @@ export class MagicSpireEngine {
     if (cardIndex === -1) return false;
     const card = this.shopStock[cardIndex];
 
-    if (this.masterDeck.some(existing => cardIdentity(existing) === cardIdentity(card))) {
-      this.log(`[${card.name}] is already in your grimoire; copies are not allowed.`);
+    if (this.ownedKeys().includes(cardIdentity(card))) {
+      this.log(`[${card.name}] is already yours; copies are not allowed.`);
       this.notifyUpdate();
       return false;
     }
@@ -1212,6 +1225,8 @@ export class MagicSpireEngine {
       isTapped: false,
       isFrozen: false,
       canBypassTaunt: card.key === 'void_stalker',
+      tribe: card.tribe,
+      colorIdentity: card.colorIdentity,
       firstTurnBonusPower,
       owner,
       sourceCard: owner === 'player' ? card : undefined

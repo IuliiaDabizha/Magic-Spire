@@ -1,4 +1,4 @@
-import { Card, ColorIdentity, EnemyIntent, GameContext, Tribe } from './types';
+import { Keyword, CreatureInstance, Card, ColorIdentity, EnemyIntent, GameContext, Tribe } from './types';
 import { sound } from './sound';
 import { CARD_IMAGE_MAP } from './cardArt';
 import { auth } from './auth';
@@ -550,9 +550,7 @@ export const CARD_DATABASE: Record<string, Omit<Card, 'id'>> = {
     onPlay: (_targetId, ctx: GameContext) => {
       sound.playSpell();
       [...ctx.playerBoard].forEach(c => {
-        c.power += 2;
-        c.currentToughness += 2;
-        c.maxToughness += 2;
+        buffCreature(c, 2, 2);
       });
       ctx.log('✨ Celestial Seraph bestowed Radiant Aura: All friendly minions gained +2/+2!');
     }
@@ -602,9 +600,7 @@ export const CARD_DATABASE: Record<string, Omit<Card, 'id'>> = {
       sound.playSpell();
       const target = ctx.playerBoard.find(c => c.instanceId === targetId) || ctx.playerBoard[0];
       if (target) {
-        target.power += 3;
-        target.currentToughness += 3;
-        target.maxToughness += 3;
+        buffCreature(target, 3, 3);
         ctx.log(`🌿 Giant Growth surged through ${target.name} (+3/+3)!`);
       } else {
         ctx.healHero('player', 3);
@@ -772,9 +768,7 @@ export const CARD_DATABASE: Record<string, Omit<Card, 'id'>> = {
     onPlay: (_targetId, ctx: GameContext) => {
       sound.playSpell();
       ctx.playerBoard.forEach(c => {
-        c.power += 1;
-        c.currentToughness += 1;
-        c.maxToughness += 1;
+        buffCreature(c, 1, 1);
       });
       ctx.log('🌟 Glorious Anthem radiates across your ranks (+1/+1)!');
     }
@@ -1126,9 +1120,7 @@ export const CARD_DATABASE: Record<string, Omit<Card, 'id'>> = {
       ctx.inflictPoison('enemy', 2);
       if (alreadyPoisoned && ctx.playerBoard.length > 0) {
         const self = ctx.playerBoard[ctx.playerBoard.length - 1];
-        self.power += 1;
-        self.currentToughness += 1;
-        self.maxToughness += 1;
+        buffCreature(self, 1, 1);
       }
       ctx.log('Plague Alchemist brewed virulent venom (+2 Poison)!');
     }
@@ -1229,9 +1221,7 @@ export const CARD_DATABASE: Record<string, Omit<Card, 'id'>> = {
       sound.playArtifact();
       ctx.addManaToHero('player', 2);
       ctx.playerBoard.forEach(c => {
-        c.power += 2;
-        c.currentToughness += 1;
-        c.maxToughness += 1;
+        buffCreature(c, 2, 1);
       });
       ctx.log('Chrono Pendulum wound forward! +2 Mana and +2/+1 to your Vanguard.');
     }
@@ -1305,9 +1295,7 @@ export const CARD_DATABASE: Record<string, Omit<Card, 'id'>> = {
       ctx.addShieldToHero('player', 10);
       ctx.playerBoard.forEach(c => {
         if (c.tribe === 'ANGEL' || c.tribe === 'KNIGHT') {
-          c.power += 2;
-          c.currentToughness += 2;
-          c.maxToughness += 2;
+          buffCreature(c, 2, 2);
         }
       });
       ctx.log('Seraph Paragon descended! Cleansed all ailments, +10 Shield & blessed the Order!');
@@ -1351,6 +1339,15 @@ for (const [key, card] of Object.entries(CARD_DATABASE)) {
   if (!card.colorIdentity) {
     (card as any).colorIdentity = inferColor(card, key);
   }
+}
+
+// Guards never attack, so no buff gives them Power
+export const isGuard = (c: { keywords?: Keyword[] }) => !!(c.keywords?.includes('DEFENDER') || c.keywords?.includes('SHIELD'));
+
+export function buffCreature(c: CreatureInstance, power: number, toughness: number): void {
+  if (!isGuard(c)) c.power += power;
+  c.currentToughness += toughness;
+  c.maxToughness += toughness;
 }
 
 export function instantiateCard(key: string): Card {
@@ -1582,9 +1579,7 @@ export function upgradeCard(card: Card): Card {
         sound.playSpell();
         const target = ctx.playerBoard.find(c => c.instanceId === targetId) || ctx.playerBoard[0];
         if (target) {
-          target.power += 5;
-          target.currentToughness += 5;
-          target.maxToughness += 5;
+          buffCreature(target, 5, 5);
           ctx.log(`🌿✨ Ensorcelled Giant Growth surged through ${target.name} (+5/+5)!`);
         } else {
           ctx.healHero('player', 5);
@@ -1667,9 +1662,7 @@ export function upgradeCard(card: Card): Card {
       upgraded.onPlay = (_targetId, ctx: GameContext) => {
         sound.playSpell();
         ctx.playerBoard.forEach(c => {
-          c.power += 2;
-          c.currentToughness += 2;
-          c.maxToughness += 2;
+          buffCreature(c, 2, 2);
         });
         ctx.log('Glorious Anthem+ radiates across your ranks (+2/+2 to all friendly minions)!');
       };
@@ -1796,6 +1789,65 @@ export function upgradeCard(card: Card): Card {
           if (c.currentToughness <= 0) ctx.destroyCreature(c.instanceId);
         });
         ctx.log('Ensorcelled Chaos Strike! 8 damage to enemy Sovereign and 3 to all opposing minions.');
+      };
+      break;
+
+    case 'fae_phial':
+      upgraded.description = '[Ensorcelled] Channel the Fae: Gain +2 Mana and heal 8 HP.';
+      upgraded.onPlay = (_targetId, ctx: GameContext) => {
+        sound.playHeal();
+        ctx.addManaToHero('player', 2);
+        ctx.healHero('player', 8);
+        ctx.log('Drank Fae Phial+: +2 Mana and 8 HP.');
+      };
+      break;
+
+    case 'purifying_elixir':
+      upgraded.description = '[Ensorcelled] Remove all Burn & Poison, heal 8 HP and gain +5 Shield.';
+      upgraded.onPlay = (_targetId, ctx: GameContext) => {
+        sound.playSpell();
+        ctx.cleanseStatus('player', 99);
+        ctx.healHero('player', 8);
+        ctx.addShieldToHero('player', 5);
+        ctx.log('Purifying Elixir+ cleansed all ailments, +8 HP and +5 Shield!');
+      };
+      break;
+
+    case 'cinder_mirror_ward':
+      upgraded.description = '[Ensorcelled] Ward: when the enemy acts, deals 6 damage and 5 Burn to them.';
+      upgraded.onWardTrigger = (_intent: EnemyIntent, ctx: GameContext) => {
+        sound.playSpell();
+        ctx.dealDamageToHero('enemy', 6);
+        ctx.inflictBurn('enemy', 5);
+        ctx.log('Pyre Mirror Ward+ erupted: 6 damage + 5 Burn!');
+        return false;
+      };
+      break;
+
+    case 'thornguard_snare':
+      upgraded.description = '[Ensorcelled] Ward: when the enemy acts, +10 Shield, 3 damage and 4 Poison to them.';
+      upgraded.onWardTrigger = (_intent: EnemyIntent, ctx: GameContext) => {
+        sound.playArtifact();
+        ctx.addShieldToHero('player', 10);
+        ctx.dealDamageToHero('enemy', 3);
+        ctx.inflictPoison('enemy', 4);
+        ctx.log('Thornguard Snare+ sprung! +10 Shield and +4 Poison to the Adversary.');
+        return false;
+      };
+      break;
+
+    case 'aether_counterspell':
+      upgraded.description = '[Ensorcelled] Ward: cancels the enemy’s next spell, summon or buff and deals 8 damage. Against an attack: +10 Shield.';
+      upgraded.onWardTrigger = (intent: EnemyIntent, ctx: GameContext) => {
+        sound.playSpell();
+        ctx.dealDamageToHero('enemy', 8);
+        if (intent.type !== 'ATTACK') {
+          ctx.log(`Aether Counterspell+ NULLIFIED [${intent.label}] and dealt 8 damage!`);
+          return true;
+        }
+        ctx.addShieldToHero('player', 10);
+        ctx.log('Aether Counterspell+ deflected the assault (+10 Shield) and dealt 8 damage!');
+        return false;
       };
       break;
 
