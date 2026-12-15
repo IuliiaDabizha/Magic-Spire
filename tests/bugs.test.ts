@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { auth } from '../src/auth';
 import { getAllCardsList, instantiateCard, upgradeCard } from '../src/cards';
+import { ELITE_ENCOUNTERS, getEncounterForNode, MINION_SKIRMISHES } from '../src/enemies';
 import { fight, newRun, play } from './helpers';
 
 describe('renaming a profile', () => {
@@ -92,5 +93,36 @@ describe('relics you already own', () => {
     (e as any).shopStock = [copy];
     expect(e.buyCardFromShop(copy.id)).toBe(false);
     expect(e.playerHero.gold).toBe(999);
+  });
+});
+
+describe('announced enemy summons', () => {
+  it('match what arrives, on every floor and difficulty', () => {
+    const wrong: string[] = [];
+    for (let difficulty = 0; difficulty < 3; difficulty++) for (let floor = 0; floor < 5; floor++) {
+      for (const [type, enemy] of [...MINION_SKIRMISHES.map(x => ['BATTLE', x] as const), ...ELITE_ENCOUNTERS.map(x => ['ELITE', x] as const)]) for (let turn = 1; turn <= 3; turn++) {
+        const e = newRun('aether_mage', difficulty);
+        e.currentFloorIndex = floor;
+        e.startCombatEncounter(type, enemy.name);
+        const ctx = e.getContext();
+        ctx.turn = turn;
+        const label = getEncounterForNode(type, floor, enemy.name).getIntent(ctx, turn).label;
+        const promised = label.match(/\d+\/\d+/g) ?? [];
+        if (!promised.length) continue;
+        e.enemyBoard.length = 0;
+        e.currentEncounter!.act(ctx);
+        const arrived = e.enemyBoard.map(c => `${c.power}/${c.maxToughness}`);
+        if (!promised.every(p => arrived.includes(p))) wrong.push(`${enemy.name} d${difficulty} f${floor}: ${label} -> ${arrived}`);
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+});
+
+describe('a creature with a summon bonus', () => {
+  it('keeps its tribe', () => {
+    const e = fight();
+    play(e, 'serra_angel');
+    expect(e.playerBoard[0].tribe).toBe('ANGEL');
   });
 });

@@ -1178,6 +1178,15 @@ export class MagicSpireEngine {
     return true;
   }
 
+  // What an enemy creature really arrives with on this floor and difficulty
+  public enemyStats(power: number, toughness: number, isShield = false): { power: number; toughness: number } {
+    const depth = this.currentMapNode?.type === 'BOSS' ? 0 : this.currentFloorIndex;
+    return {
+      power: isShield ? 0 : power + Math.floor(depth / 2),
+      toughness: toughness + depth + this.tier.enemyToughness
+    };
+  }
+
   public spawnCreature(card: Card, owner: 'player' | 'enemy'): CreatureInstance | null {
     const board = owner === 'player' ? this.playerBoard : this.enemyBoard;
     if (board.length >= (owner === 'player' ? BOARD_LIMIT : ENEMY_BOARD_LIMIT)) return null;
@@ -1186,15 +1195,10 @@ export class MagicSpireEngine {
     sound.playSummon();
 
     const isShield = card.keywords?.includes('DEFENDER') || card.keywords?.includes('SHIELD');
-    let initialPower = isShield ? 0 : (card.power || 1);
-    let initialToughness = card.toughness || 1;
+    let { power: initialPower, toughness: initialToughness } = owner === 'enemy'
+      ? this.enemyStats(card.power || 1, card.toughness || 1, isShield)
+      : { power: isShield ? 0 : (card.power || 1), toughness: card.toughness || 1 };
     let firstTurnBonusPower = 0;
-
-    if (owner === 'enemy' && this.currentMapNode?.type !== 'BOSS' && this.currentFloorIndex > 0) {
-      if (!isShield) initialPower += Math.floor(this.currentFloorIndex / 2);
-      initialToughness += this.currentFloorIndex;
-    }
-    if (owner === 'enemy') initialToughness += this.tier.enemyToughness;
 
     if (owner === 'player') {
       const anthemBonus = this.getEnchantmentBuffTotal();
@@ -1367,6 +1371,7 @@ export class MagicSpireEngine {
       addManaToHero: (target, amount) => this.addManaToHero(target, amount),
       destroyCreature: (id) => this.killCreature(id),
       summonCreature: (card, owner) => this.spawnCreature(card, owner),
+      enemyStats: (power, toughness, isShield) => this.enemyStats(power, toughness, isShield),
       inflictBurn: (target, stacks) => this.inflictStatus(target, 'burnStacks', stacks),
       inflictPoison: (target, stacks) => this.inflictStatus(target, 'poisonStacks', stacks),
       cleanseStatus: (target, stacks) => this.cleanseStatus(target, stacks)

@@ -117,7 +117,7 @@ export const SHRINE_EVENTS: ShrineEvent[] = [
       },
       {
         label: 'Collect a Phial of Spring Water',
-        description: 'Add an "Elixir of Vitality" (0-mana, heal 6 HP) to your grimoire.',
+        description: 'Add a Fae Phial (0 Mana: +1 Mana and heal 5 HP) to your grimoire.',
         effect: (engine) => {
           if (engine.masterDeck.some((c: any) => c.key === 'fae_phial')) {
             engine.healHero('player', 8);

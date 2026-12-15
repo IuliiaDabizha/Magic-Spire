@@ -9,7 +9,7 @@ import { getAllCardsList, HERO_CLASSES } from './cards';
 import { getCardArtSvg, preloadCardArtwork } from './cardArt';
 import { sound } from './sound';
 import { initAmbientParticles } from './ambient';
-import { auth, AVATAR_OPTIONS } from './auth';
+import { auth, AVATAR_OPTIONS, NAME_MAX } from './auth';
 
 const engine = new MagicSpireEngine();
 let handIsStowed = false;
@@ -188,6 +188,8 @@ let lastMapNodeElements = new Map<string, HTMLElement>();
 let outcomeRecordedForRun = false;
 
 // --- In-Game Confirm / Prompt Helper (replaces window.confirm / window.prompt / window.alert) ---
+const escapeHtml = (text: string) => text.replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
+
 function showConfirmDialog(options: {
   title: string;
   message: string;
@@ -210,6 +212,7 @@ function showConfirmDialog(options: {
 
   if (options.withInput) {
     confirmPromptInput.style.display = 'block';
+    confirmPromptInput.maxLength = NAME_MAX;
     confirmPromptInput.value = options.defaultValue || '';
     window.setTimeout(() => confirmPromptInput.focus(), 40);
   } else {
@@ -818,6 +821,7 @@ function renderMap() {
 function renderCampfire() {
   const healAmount = Math.round(engine.playerHero.maxHp * engine.tier.campfireHeal);
   campfireHealPreview.innerText = `+${healAmount} HP`;
+  document.getElementById('campfire-heal-share')!.innerText = `${Math.round(engine.tier.campfireHeal * 100)}% Max HP`;
 
   const hasUpgradeable = engine.masterDeck.some(c => !c.isUpgraded);
   campfireBtnForge.disabled = !hasUpgradeable;
@@ -1448,7 +1452,7 @@ function showDeckModal(isPurgeMode: boolean = false, isForgeMode: boolean = fals
 
   if (isPurgeMode) {
     title = 'Purge Card from Grimoire';
-    subtitle = 'Select 1 card to permanently burn from your grimoire for 40 Gold:';
+    subtitle = `Select 1 card to permanently burn from your grimoire for ${engine.price(40)} Gold:`;
   } else if (isForgeMode) {
     title = 'Sacred Campfire Forge';
     subtitle = 'Select 1 card to permanently forge into its Ensorcelled (+) form:';
@@ -1465,7 +1469,7 @@ function showDeckModal(isPurgeMode: boolean = false, isForgeMode: boolean = fals
           if (isPurgeMode) {
             showConfirmDialog({
               title: 'Purge Card',
-              message: `Permanently burn [${card.name}] from your Grimoire for 40 Gold?`,
+              message: `Permanently burn [${card.name}] from your Grimoire for ${engine.price(40)} Gold?`,
               okLabel: 'Burn Card',
               onConfirm: () => {
                 if (engine.purgeCardFromDeck(card.id)) closeModal();
@@ -1633,9 +1637,9 @@ function renderAuthModalContent() {
 
     authModalContent.innerHTML = `
       <div class="user-hero-card">
-        <img src="${user.avatar}" alt="${user.username}" class="user-avatar-large" />
+        <img src="${user.avatar}" alt="${escapeHtml(user.username)}" class="user-avatar-large" />
         <div class="user-identity">
-          <h3>${user.username}</h3>
+          <h3>${escapeHtml(user.username)}</h3>
           <p class="joined-date">Initiated into the Order: ${user.joinedDate}</p>
           <button id="btn-edit-username" class="btn-text-link">Rename Planeswalker</button>
         </div>
@@ -1673,9 +1677,14 @@ function renderAuthModalContent() {
         defaultValue: user.username,
         onConfirm: (newName) => {
           if (newName && newName.trim()) {
-            auth.login(newName.trim());
-            syncHeaderProfile();
-            renderAuthModalContent();
+            try {
+              auth.rename(newName);
+              syncHeaderProfile();
+              renderAuthModalContent();
+            } catch (error) {
+              // after this dialog has closed
+              window.setTimeout(() => showConfirmDialog({ title: 'Name Unavailable', message: (error as Error).message, cancelLabel: null, onConfirm: () => {} }));
+            }
           }
         }
       });
@@ -1687,10 +1696,10 @@ function renderAuthModalContent() {
 
     const allUsers = auth.getHumanUsers();
     const switchListHtml = allUsers.map(u => `
-      <div class="switch-user-card ${u.id === user.id ? 'active-user' : ''}" data-user-name="${u.username}">
-        <img src="${u.avatar}" class="switch-avatar" alt="${u.username}" />
+      <div class="switch-user-card ${u.id === user.id ? 'active-user' : ''}" data-user-id="${u.id}">
+        <img src="${u.avatar}" class="switch-avatar" alt="${escapeHtml(u.username)}" />
         <div class="switch-details">
-          <strong>${u.username}</strong>
+          <strong>${escapeHtml(u.username)}</strong>
           <span>High Score: ${u.highScore} pts | Sanctum ${u.highestFloor} | Runs: ${u.totalRuns}</span>
         </div>
         ${u.id === user.id ? '<span class="active-badge">Active</span>' : '<button class="btn-sm btn-secondary-action">Select</button>'}
@@ -1701,7 +1710,7 @@ function renderAuthModalContent() {
       <div class="auth-create-section">
         <h4>Enlist New Planeswalker</h4>
         <div class="form-row">
-          <input type="text" id="new-user-name-input" placeholder="Enter Planeswalker Name..." class="game-input" maxlength="24" />
+          <input type="text" id="new-user-name-input" placeholder="Enter Planeswalker Name..." class="game-input" maxlength="${NAME_MAX}" />
         </div>
         <p class="input-label">Select Your Character Portrait:</p>
         <div class="avatar-select-grid">
@@ -1749,7 +1758,7 @@ function renderAuthModalContent() {
 
     authModalContent.querySelectorAll('.switch-user-card').forEach(el => {
       el.addEventListener('click', () => {
-        const uName = el.getAttribute('data-user-name');
+        const uName = auth.getHumanUsers().find(u => u.id === el.getAttribute('data-user-id'))?.username;
         if (uName) {
           auth.login(uName);
           syncHeaderProfile();
@@ -1779,7 +1788,7 @@ function renderAuthModalContent() {
             <div class="podium-avatar-frame silver">
               <img src="${top2.avatar}" class="podium-avatar" alt="" />
             </div>
-            <h4 class="podium-name">${top2.username}</h4>
+            <h4 class="podium-name">${escapeHtml(top2.username)}</h4>
             <div class="podium-score">${top2.highScore} PTS</div>
             <span class="podium-subtitle">Sanctum ${top2.highestFloor} • ${top2.totalWins} Wins</span>
           </div>
@@ -1791,7 +1800,7 @@ function renderAuthModalContent() {
             <div class="podium-avatar-frame gold">
               <img src="${top1.avatar}" class="podium-avatar" alt="" />
             </div>
-            <h4 class="podium-name">${top1.username}</h4>
+            <h4 class="podium-name">${escapeHtml(top1.username)}</h4>
             <div class="podium-score">${top1.highScore} PTS</div>
             <span class="podium-subtitle">Sanctum ${top1.highestFloor} • ${top1.totalWins} Wins</span>
           </div>
@@ -1803,7 +1812,7 @@ function renderAuthModalContent() {
             <div class="podium-avatar-frame bronze">
               <img src="${top3.avatar}" class="podium-avatar" alt="" />
             </div>
-            <h4 class="podium-name">${top3.username}</h4>
+            <h4 class="podium-name">${escapeHtml(top3.username)}</h4>
             <div class="podium-score">${top3.highScore} PTS</div>
             <span class="podium-subtitle">Sanctum ${top3.highestFloor} • ${top3.totalWins} Wins</span>
           </div>
@@ -1816,7 +1825,7 @@ function renderAuthModalContent() {
         <div class="standing-tag">YOUR STANDING: <strong>#${userRank}</strong></div>
         <div class="standing-info">
           <img src="${user.avatar}" class="standing-avatar" alt="" />
-          <span><strong>${user.username}</strong> — ${user.highScore} High Score • Sanctum ${user.highestFloor} • ${user.totalWins} Victories</span>
+          <span><strong>${escapeHtml(user.username)}</strong> — ${user.highScore} High Score • Sanctum ${user.highestFloor} • ${user.totalWins} Victories</span>
         </div>
       </div>
     `;
@@ -1834,7 +1843,7 @@ function renderAuthModalContent() {
           <td class="col-player">
             <img src="${u.avatar}" class="leaderboard-avatar" alt="" />
             <span class="player-name">
-              ${u.username}
+              ${escapeHtml(u.username)}
               ${u.isLegend ? '<span class="legend-tag">LEGEND</span>' : (isCurrent ? '<span class="you-tag">YOU</span>' : '')}
             </span>
           </td>

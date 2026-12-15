@@ -1,6 +1,11 @@
-import { BossConfig, Card, Keyword } from './types';
+import { BossConfig, Card, GameContext, Keyword } from './types';
 import { sound } from './sound';
 import { CARD_IMAGE_MAP } from './cardArt';
+
+const stats = (ctx: GameContext, power: number, toughness: number, isShield = false) => {
+  const real = ctx.enemyStats(power, toughness, isShield);
+  return `${real.power}/${real.toughness}`;
+};
 
 // Helper to craft enemy creature tokens with explicit pixel-art keys (never defaulting blindly to goblin!)
 export function makeEnemyCard(
@@ -346,10 +351,10 @@ export const MINION_SKIRMISHES: BossConfig[] = [
     maxHp: 18,
     goldReward: 24,
     deck: [],
-    getIntent: (_ctx, turn) => {
-      if (turn % 3 === 1) return { type: 'SUMMON', icon: '', label: 'Raise Risen Ghoul (2/3 Deathtouch)' };
+    getIntent: (ctx, turn) => {
+      if (turn % 3 === 1) return { type: 'SUMMON', icon: '', label: `Raise Risen Ghoul (${stats(ctx, 2, 3)} Deathtouch)` };
       if (turn % 3 === 2) return { type: 'SPECIAL', icon: '', label: 'Soul Blight (3 Dmg + 1 Poison)', value: 3 };
-      return { type: 'SUMMON', icon: '', label: 'Summon Bone Wraith (3/2) & +3 Shield' };
+      return { type: 'SUMMON', icon: '', label: `Summon Bone Wraith (${stats(ctx, 3, 2)}) & +3 Shield` };
     },
     act: (ctx) => {
       if (ctx.turn % 3 === 1) {
@@ -377,10 +382,10 @@ export const MINION_SKIRMISHES: BossConfig[] = [
     maxHp: 19,
     goldReward: 26,
     deck: [],
-    getIntent: (_ctx, turn) => {
-      if (turn % 3 === 1) return { type: 'SUMMON', icon: '', label: 'Summon Cinder Elemental (3/2 Haste)' };
+    getIntent: (ctx, turn) => {
+      if (turn % 3 === 1) return { type: 'SUMMON', icon: '', label: `Summon Cinder Elemental (${stats(ctx, 3, 2)} Haste)` };
       if (turn % 3 === 2) return { type: 'SPECIAL', icon: '', label: 'Searing Flame (3 Dmg + 2 Burn)', value: 3 };
-      return { type: 'DEFEND', icon: '', label: 'Obsidian Wall (0/5 Taunt + 4 Shield)', value: 4 };
+      return { type: 'DEFEND', icon: '', label: `Obsidian Wall (${stats(ctx, 0, 5, true)} Taunt + 4 Shield)`, value: 4 };
     },
     act: (ctx) => {
       if (ctx.turn % 3 === 1) {
@@ -408,8 +413,8 @@ export const MINION_SKIRMISHES: BossConfig[] = [
     maxHp: 20,
     goldReward: 26,
     deck: [],
-    getIntent: (_ctx, turn) => {
-      if (turn % 3 === 1) return { type: 'SUMMON', icon: '', label: 'Summon Venomfang Basilisk (2/3 Deathtouch)' };
+    getIntent: (ctx, turn) => {
+      if (turn % 3 === 1) return { type: 'SUMMON', icon: '', label: `Summon Venomfang Basilisk (${stats(ctx, 2, 3)} Deathtouch)` };
       if (turn % 3 === 2) return { type: 'SPECIAL', icon: '', label: 'Spore Toxin (2 Dmg + 2 Poison)', value: 2 };
       return { type: 'DEFEND', icon: '', label: 'Living Bark (+5 Shield + 3 Heal)', value: 5 };
     },
@@ -439,8 +444,8 @@ export const MINION_SKIRMISHES: BossConfig[] = [
     maxHp: 22,
     goldReward: 28,
     deck: [],
-    getIntent: (_ctx, turn) => {
-      if (turn % 2 === 1) return { type: 'SUMMON', icon: '', label: 'Deploy Rune Sentinel (2/5 Taunt)' };
+    getIntent: (ctx, turn) => {
+      if (turn % 2 === 1) return { type: 'SUMMON', icon: '', label: `Deploy Rune Sentinel (${stats(ctx, 2, 5)} Taunt)` };
       return { type: 'ATTACK', icon: '', label: 'Piston Slam (5 Dmg + 4 Shield)', value: 5 };
     },
     act: (ctx) => {
@@ -464,8 +469,8 @@ export const MINION_SKIRMISHES: BossConfig[] = [
     maxHp: 22,
     goldReward: 30,
     deck: [],
-    getIntent: (_ctx, turn) => {
-      if (turn % 2 === 1) return { type: 'SUMMON', icon: '', label: 'Summon Shadow Assassin (3/2 Haste, Deathtouch)' };
+    getIntent: (ctx, turn) => {
+      if (turn % 2 === 1) return { type: 'SUMMON', icon: '', label: `Summon Shadow Assassin (${stats(ctx, 3, 2)} Haste, Deathtouch)` };
       return { type: 'SPECIAL', icon: '', label: 'Cursed Blade (4 Dmg + 1 Burn + 2 Heal)', value: 4 };
     },
     act: (ctx) => {
@@ -490,9 +495,9 @@ export const MINION_SKIRMISHES: BossConfig[] = [
     maxHp: 17,
     goldReward: 24,
     deck: [],
-    getIntent: (_ctx, turn) => turn % 3 === 0
+    getIntent: (ctx, turn) => turn % 3 === 0
       ? { type: 'ATTACK', icon: '', label: 'War Drums: swarm gains +1 Power, 2 damage', value: 2 }
-      : { type: 'SUMMON', icon: '', label: 'Call two Goblin Runts (1/1)' },
+      : { type: 'SUMMON', icon: '', label: `Call two Goblin Runts (${stats(ctx, 1, 1)})` },
     act: (ctx) => {
       if (ctx.turn % 3 === 0) {
         sound.playAttack();
@@ -515,9 +520,9 @@ export const MINION_SKIRMISHES: BossConfig[] = [
     goldReward: 28,
     deck: [],
     // Telegraphs a huge strike: block it or end the fight first
-    getIntent: (_ctx, turn) => {
+    getIntent: (ctx, turn) => {
       if (turn % 3 === 0) return { type: 'ATTACK', icon: '', label: 'THUNDERCLAP: 11 damage. Raise your Shields!', value: 11 };
-      if (turn % 3 === 1) return { type: 'SUMMON', icon: '', label: 'Summon a Gale Spirit (2/3 Flying)' };
+      if (turn % 3 === 1) return { type: 'SUMMON', icon: '', label: `Summon a Gale Spirit (${stats(ctx, 2, 3)} Flying)` };
       return { type: 'DEFEND', icon: '', label: 'Gathering the storm (+5 Shield)', value: 5 };
     },
     act: (ctx) => {
@@ -542,8 +547,8 @@ export const MINION_SKIRMISHES: BossConfig[] = [
     maxHp: 22,
     goldReward: 30,
     deck: [],
-    getIntent: (_ctx, turn) => turn % 2 === 1
-      ? { type: 'SUMMON', icon: '', label: 'Call a Thrall (2/3 Lifelink)' }
+    getIntent: (ctx, turn) => turn % 2 === 1
+      ? { type: 'SUMMON', icon: '', label: `Call a Thrall (${stats(ctx, 2, 3)} Lifelink)` }
       : { type: 'SPECIAL', icon: '', label: 'Sanguine Kiss: 4 damage, heals 4', value: 4 },
     act: (ctx) => {
       if (ctx.turn % 2 === 1) {
@@ -571,8 +576,8 @@ export const ELITE_ENCOUNTERS: BossConfig[] = [
     maxHp: 38,
     goldReward: 60,
     deck: [],
-    getIntent: (_ctx, turn) => {
-      if (turn % 3 === 1) return { type: 'SUMMON', icon: '', label: 'Unleash Caustic Slime (2/6 Taunt) & Viper' };
+    getIntent: (ctx, turn) => {
+      if (turn % 3 === 1) return { type: 'SUMMON', icon: '', label: `Unleash Caustic Slime (${stats(ctx, 2, 6)} Taunt) & Viper` };
       if (turn % 3 === 2) return { type: 'SPECIAL', icon: '', label: 'Virulent Miasma (3 Dmg + 2 Poison + 3 Heal)', value: 3 };
       return { type: 'DEFEND', icon: '', label: 'Alchemical Haze (+7 Shield & +1/+1 Allies)', value: 7 };
     },
@@ -604,8 +609,8 @@ export const ELITE_ENCOUNTERS: BossConfig[] = [
     maxHp: 40,
     goldReward: 62,
     deck: [],
-    getIntent: (_ctx, turn) => {
-      if (turn % 3 === 1) return { type: 'SUMMON', icon: '', label: 'Call Ember Drake (4/3 Flying) & Ash Elemental' };
+    getIntent: (ctx, turn) => {
+      if (turn % 3 === 1) return { type: 'SUMMON', icon: '', label: `Call Ember Drake (${stats(ctx, 4, 3)} Flying) & Ash Elemental` };
       if (turn % 3 === 2) return { type: 'SPECIAL', icon: '', label: 'Inferno Conflagration (5 Dmg + 2 Burn)', value: 5 };
       return { type: 'DEFEND', icon: '', label: 'Flame Aegis (+9 Shield + 1 Burn)', value: 9 };
     },
@@ -636,8 +641,8 @@ export const ELITE_ENCOUNTERS: BossConfig[] = [
     maxHp: 38,
     goldReward: 65,
     deck: [],
-    getIntent: (_ctx, turn) => {
-      if (turn % 2 === 1) return { type: 'SUMMON', icon: '', label: 'Deploy Mirror Construct (2/6 Taunt) & Temporal Freeze' };
+    getIntent: (ctx, turn) => {
+      if (turn % 2 === 1) return { type: 'SUMMON', icon: '', label: `Deploy Mirror Construct (${stats(ctx, 2, 6)} Taunt) & Temporal Freeze` };
       return { type: 'SPECIAL', icon: '', label: 'Astral Rift (5 Dmg + Summon Void Stalker)', value: 5 };
     },
     act: (ctx) => {

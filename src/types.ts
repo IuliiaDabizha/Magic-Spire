@@ -136,6 +136,7 @@ export interface GameContext {
   addManaToHero: (target: 'player' | 'enemy', amount: number) => void;
   destroyCreature: (instanceId: string) => void;
   summonCreature: (card: Card, owner: 'player' | 'enemy') => CreatureInstance | null;
+  enemyStats: (power: number, toughness: number, isShield?: boolean) => { power: number; toughness: number };
   inflictBurn: (target: 'player' | 'enemy' | string, stacks: number) => void;
   inflictPoison: (target: 'player' | 'enemy' | string, stacks: number) => void;
   cleanseStatus: (target: 'player' | 'enemy', stacks?: number) => void;
