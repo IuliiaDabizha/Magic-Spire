@@ -2,46 +2,34 @@ import { FLOOR_BOSSES } from './enemies';
 import { clearRun, readRun, writeRun } from './save';
 import { DIFFICULTIES, unlockedTier, unlockTier } from './difficulty';
 import './style.css';
-import { MagicSpireEngine, SPARK_MAX, ULTIMATES } from './game';
+import { SPARK_MAX, ULTIMATES } from './game';
 import { music } from './music';
 import { Card, CreatureInstance, HeroState } from './types';
 import { getAllCardsList, HERO_CLASSES } from './cards';
 import { getCardArtSvg, preloadCardArtwork } from './cardArt';
 import { sound } from './sound';
 import { initAmbientParticles } from './ambient';
-import { auth, AVATAR_OPTIONS, NAME_MAX } from './auth';
+import { auth } from './auth';
+import { engine } from './ui/engine';
+import { showConfirmDialog } from './ui/dialog';
+import { fitHandText } from './ui/handText';
+import { closeAuthModal, connectProfile, syncHeaderProfile } from './ui/profile';
+import { lungingIds } from './ui/combatFx';
 
-const engine = new MagicSpireEngine();
 let handIsStowed = false;
 let wasArenaScreen = false;
 
 // Global Header Elements
-const headerBrandBtn = document.getElementById('header-brand-btn')!;
 const headerCenterStats = document.getElementById('header-center-stats')!;
 const globalFloorLabel = document.getElementById('global-floor-label')!;
 const globalHpLabel = document.getElementById('global-hp-label')!;
 const globalGoldLabel = document.getElementById('global-gold-label')!;
 const globalDeckLabel = document.getElementById('global-deck-label')!;
 
-const headerPlayerAvatar = document.getElementById('header-player-avatar') as HTMLImageElement;
-const headerPlayerName = document.getElementById('header-player-name')!;
-const headerPlayerScore = document.getElementById('header-player-score')!;
-const headerBtnAccount = document.getElementById('header-btn-account')!;
-const headerBtnLeaderboard = document.getElementById('header-btn-leaderboard')!;
-const headerBtnAuth = document.getElementById('header-btn-auth')!;
 
-const menuUserDisplay = document.getElementById('menu-user-display')!;
-const menuBtnSwitchUser = document.getElementById('menu-btn-switch-user')!;
-const menuBtnScores = document.getElementById('menu-btn-scores')!;
 
 // Auth Modal Elements
 const modalAuth = document.getElementById('modal-auth')!;
-const modalAuthClose = document.getElementById('modal-auth-close')!;
-const authModalTitle = document.getElementById('auth-modal-title')!;
-const authModalContent = document.getElementById('auth-modal-content')!;
-const authTabProfile = document.getElementById('auth-tab-profile')!;
-const authTabSwitch = document.getElementById('auth-tab-switch')!;
-const authTabLeaderboard = document.getElementById('auth-tab-leaderboard')!;
 
 // Screens
 const screenMainMenu = document.getElementById('screen-main-menu')!;
@@ -115,7 +103,6 @@ const arenaBottomDock = document.getElementById('arena-bottom-dock')!;
 const handStowedMessage = document.getElementById('hand-stowed-message')!;
 
 const playerAvatar = document.getElementById('player-avatar')!;
-const playerHeroBanner = document.getElementById('player-hero-banner');
 const playerName = document.getElementById('player-name')!;
 const playerHpFill = document.getElementById('player-hp-fill')!;
 const playerHpText = document.getElementById('player-hp-text')!;
@@ -162,11 +149,6 @@ const eventBtnContinue = document.getElementById('event-btn-continue')!;
 
 // Custom Confirm / Prompt Dialog Elements
 const modalConfirm = document.getElementById('modal-confirm')!;
-const confirmTitle = document.getElementById('confirm-title')!;
-const confirmMessage = document.getElementById('confirm-message')!;
-const confirmPromptInput = document.getElementById('confirm-prompt-input') as HTMLInputElement;
-const confirmBtnCancel = document.getElementById('confirm-btn-cancel') as HTMLButtonElement;
-const confirmBtnOk = document.getElementById('confirm-btn-ok') as HTMLButtonElement;
 
 const enemyIntent = document.getElementById('enemy-intent')!;
 const enemyStatus = document.getElementById('enemy-status')!;
@@ -174,7 +156,6 @@ const playerStatus = document.getElementById('player-status')!;
 const btnUltimate = document.getElementById('btn-ultimate') as HTMLButtonElement;
 
 // Floating Layer
-const floatingLayer = document.getElementById('floating-effects-layer')!;
 
 // --- Animation & Run Outcome State ---
 let prevPlayerBoardIds = new Set<string>();
@@ -186,52 +167,6 @@ let prevEncounterKey = '';
 let turnBannerTimeout: number | null = null;
 let lastMapNodeElements = new Map<string, HTMLElement>();
 let outcomeRecordedForRun = false;
-
-// --- In-Game Confirm / Prompt Helper (replaces window.confirm / window.prompt / window.alert) ---
-const escapeHtml = (text: string) => text.replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
-
-function showConfirmDialog(options: {
-  title: string;
-  message: string;
-  okLabel?: string;
-  cancelLabel?: string | null;
-  withInput?: boolean;
-  defaultValue?: string;
-  onConfirm: (value?: string) => void;
-}) {
-  confirmTitle.innerText = options.title;
-  confirmMessage.innerText = options.message;
-  confirmBtnOk.innerText = options.okLabel || 'Confirm';
-
-  if (options.cancelLabel === null) {
-    confirmBtnCancel.style.display = 'none';
-  } else {
-    confirmBtnCancel.style.display = 'inline-flex';
-    confirmBtnCancel.innerText = options.cancelLabel || 'Cancel';
-  }
-
-  if (options.withInput) {
-    confirmPromptInput.style.display = 'block';
-    confirmPromptInput.maxLength = NAME_MAX;
-    confirmPromptInput.value = options.defaultValue || '';
-    window.setTimeout(() => confirmPromptInput.focus(), 40);
-  } else {
-    confirmPromptInput.style.display = 'none';
-  }
-
-  modalConfirm.style.display = 'flex';
-
-  const close = () => {
-    modalConfirm.style.display = 'none';
-  };
-
-  confirmBtnCancel.onclick = close;
-  confirmBtnOk.onclick = () => {
-    const val = confirmPromptInput.value;
-    close();
-    options.onConfirm(options.withInput ? val : undefined);
-  };
-}
 
 function getEnemyPortraitUrl(enemy: HeroState): string {
   if (enemy.avatarUrl) return enemy.avatarUrl;
@@ -246,13 +181,6 @@ function getEnemyPortraitUrl(enemy: HeroState): string {
   return '/portraits/boss_krenko.png?v=pix';
 }
 
-function triggerTransientClass(el: Element | null, className: string, ms: number = 420) {
-  if (!el) return;
-  el.classList.remove(className);
-  void (el as HTMLElement).offsetWidth;
-  el.classList.add(className);
-  window.setTimeout(() => el.classList.remove(className), ms);
-}
 
 function showTurnBanner(label: string, variant: 'player' | 'enemy' | 'start') {
   if (!arenaTurnBanner) return;
@@ -496,73 +424,6 @@ function renderCreatureToken(
 }
 
 // --- Screen Switching & UI Refresh ---
-// Cards in hand show their whole rules text: give up picture height first, then type size.
-// Below a readable size the text ends in "…" instead; hover or press and hold shows the rest.
-const MIN_HAND_FONT = 9;
-function fitHandText() {
-  document.querySelectorAll<HTMLElement>('.hand-shelf-zone .vintage-card').forEach(card => {
-    const art = card.querySelector<HTMLElement>('.vintage-art-window');
-    const box = card.querySelector<HTMLElement>('.vintage-card-textbox');
-    const text = card.querySelector<HTMLElement>('.vintage-card-description');
-    if (!art || !box || !text || !box.clientHeight) return;
-    art.style.height = '';
-    text.style.fontSize = '';
-    text.classList.remove('clamped');
-    text.style.webkitLineClamp = '';
-    const cut = () => box.scrollHeight > box.clientHeight + 1 || text.scrollHeight > text.clientHeight + 1;
-    for (let height = art.offsetHeight - 4; height >= 26 && cut(); height -= 4) art.style.height = `${height}px`;
-    for (let size = parseFloat(getComputedStyle(text).fontSize) - 0.5; size >= MIN_HAND_FONT && cut(); size -= 0.5) text.style.fontSize = `${size}px`;
-    if (cut()) {
-      text.classList.add('clamped');
-      const line = parseFloat(getComputedStyle(text).lineHeight);
-      let lines = Math.max(1, Math.floor(text.clientHeight / line));
-      do text.style.webkitLineClamp = String(lines); while (cut() && --lines > 0);
-    }
-  });
-}
-// Runs whenever the hand changes size (window resized, hand reopened, screen rotated)
-const handObserver = new ResizeObserver(() => requestAnimationFrame(fitHandText));
-document.querySelectorAll('.hand-shelf-zone').forEach(zone => handObserver.observe(zone));
-document.fonts.ready.then(fitHandText);
-
-// Touch screens have no hover: press and hold a card to read it
-let peekTimer = 0;
-let peeked = false;
-const stopPeek = () => window.clearTimeout(peekTimer);
-document.addEventListener('pointerdown', event => {
-  peeked = false;
-  const card = (event.target as HTMLElement).closest<HTMLElement>('.vintage-card');
-  if (event.pointerType === 'mouse' || !card || card.closest('.card-peek')) return;
-  peekTimer = window.setTimeout(() => {
-    peeked = true;
-    const overlay = document.createElement('div');
-    overlay.className = 'card-peek';
-    const copy = card.cloneNode(true) as HTMLElement;
-    copy.querySelectorAll<HTMLElement>('[style]').forEach(el => el.removeAttribute('style'));
-    overlay.appendChild(copy);
-    overlay.addEventListener('click', () => overlay.remove());
-    document.body.appendChild(overlay);
-  }, 450);
-});
-for (const type of ['pointerup', 'pointercancel']) document.addEventListener(type, stopPeek);
-document.addEventListener('scroll', stopPeek, true);
-// The press that opened the preview must not also play the card
-document.addEventListener('click', event => {
-  if (!peeked) return;
-  peeked = false;
-  event.stopPropagation();
-  event.preventDefault();
-}, true);
-document.addEventListener('contextmenu', event => {
-  if ((event.target as HTMLElement).closest('.vintage-card, .card-peek') && matchMedia('(hover: none)').matches) event.preventDefault();
-});
-
-// A mouse wheel scrolls the relic row sideways
-document.addEventListener('wheel', event => {
-  const row = (event.target as HTMLElement).closest<HTMLElement>('#active-passives-list');
-  if (row) row.scrollLeft += event.deltaY;
-}, { passive: true });
-
 function updateUI() {
   requestAnimationFrame(fitHandText);
   syncHeaderProfile();
@@ -1175,159 +1036,6 @@ function renderShop() {
   shopBtnReroll.innerHTML = `<img src="/icons/gold.png" class="mini-icon" alt="" /> Restock Goods (${engine.price(15)} Gold)`;
 }
 
-// --- Floating Combat FX ---
-// Numbers queue in an empty column of the board, one slot each, so none covers another or any text:
-// the hero's above their panel, the enemy's under the control strip at the right edge.
-const FX_SLOT_PX = 38;
-function showFloatingEffect(type: 'damage' | 'heal' | 'shield' | 'combo', text: string, target: 'player' | 'enemy') {
-  const el = document.createElement('div');
-  el.className = `floating-fx fx-${type} fx-on-${target}`;
-  el.innerText = text;
-
-  const targetEl = target === 'player' ? playerAvatar : enemyAvatar;
-  const targetBanner = target === 'player' ? playerHeroBanner : enemyHeroBanner;
-  const rect = targetEl.getBoundingClientRect();
-
-  const active = [...floatingLayer.querySelectorAll<HTMLElement>(`.fx-on-${target}`)];
-  // A repeat of a message still on screen is counted rather than stacked
-  const same = active.find(e => e.dataset.text === text);
-  const count = same ? Number(same.dataset.count) + 1 : 1;
-  el.dataset.text = text;
-  el.dataset.count = String(count);
-  if (count > 1) el.innerText = `${text} ×${count}`;
-
-  const column = target === 'player' ? 6 : 5;
-  const taken = new Set(active.filter(e => e !== same).map(e => Number(e.dataset.slot)));
-  let slot = same ? Number(same.dataset.slot) : 0;
-  same?.remove();
-  if (!same) {
-    while (taken.has(slot)) slot += 1;
-    // Column full: the oldest message makes way
-    if (slot >= column) {
-      slot = Number(active[0].dataset.slot);
-      active[0].remove();
-    }
-  }
-  el.dataset.slot = String(slot);
-
-  if (target === 'player') {
-    const panel = playerHeroBanner!.getBoundingClientRect();
-    el.style.left = `${panel.left + 4}px`;
-    el.style.top = `${panel.top - 22 - slot * FX_SLOT_PX}px`;
-  } else {
-    const strip = document.getElementById('arena-control-strip')!.getBoundingClientRect();
-    el.style.right = '18px';
-    el.style.top = `${strip.bottom + 40 + slot * FX_SLOT_PX}px`;
-  }
-  floatingLayer.appendChild(el);
-  window.setTimeout(() => el.remove(), 1250);
-
-  if (type === 'damage') {
-    triggerTransientClass(targetBanner, 'rostrum-hit', 420);
-    if (target === 'player') {
-      triggerTransientClass(arenaGrandChamber, 'arena-shake', 380);
-    } else {
-      const slash = document.createElement('div');
-      slash.className = 'fx-slash-burst';
-      slash.style.left = `${rect.left + rect.width / 2 - 36}px`;
-      slash.style.top = `${rect.top + rect.height / 2 - 36}px`;
-      floatingLayer.appendChild(slash);
-      window.setTimeout(() => slash.remove(), 420);
-    }
-  } else if (type === 'shield') {
-    triggerTransientClass(targetBanner, 'rostrum-shield-pulse', 450);
-  } else if (type === 'heal') {
-    triggerTransientClass(targetBanner, 'rostrum-heal-pulse', 450);
-  }
-}
-
-// --- Attack animation ---
-const lungingIds = new Set<string>();
-const LUNGE_MS = 440;
-
-function fighterElement(id: string): HTMLElement | null {
-  if (id === 'enemy_hero') return enemyAvatar;
-  if (id === 'player_hero') return playerAvatar;
-  return document.querySelector<HTMLElement>(`[data-creature="${id}"]`);
-}
-
-// A still copy that survives the board being redrawn underneath it
-function ghostOf(el: HTMLElement, rect: DOMRect): HTMLElement {
-  const ghost = el.cloneNode(true) as HTMLElement;
-  ghost.removeAttribute('data-creature');
-  ghost.classList.add('attack-ghost');
-  Object.assign(ghost.style, { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
-  floatingLayer.appendChild(ghost);
-  return ghost;
-}
-
-function hitNumber(rect: DOMRect, amount: number, dies: boolean) {
-  const el = document.createElement('div');
-  el.className = 'floating-fx fx-damage fx-creature';
-  el.innerText = dies ? `-${amount} ☠` : `-${amount}`;
-  el.style.left = `${rect.left + rect.width / 2}px`;
-  el.style.top = `${rect.top + rect.height / 2}px`;
-  floatingLayer.appendChild(el);
-  window.setTimeout(() => el.remove(), 900);
-}
-
-engine.onAttack = ({ attackerId, targetId, dealt, taken, targetDies, attackerDies }) => {
-  const attacker = fighterElement(attackerId);
-  const target = fighterElement(targetId);
-  if (!attacker || !target) return;
-  const from = attacker.getBoundingClientRect();
-  const to = target.getBoundingClientRect();
-  const isCreature = !targetId.endsWith('_hero');
-
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    if (isCreature) hitNumber(to, dealt, targetDies);
-    if (taken > 0) hitNumber(from, taken, attackerDies);
-    return;
-  }
-
-  const victim = isCreature ? ghostOf(target, to) : null;
-  const ghost = ghostOf(attacker, from);
-  const ids = isCreature ? [attackerId, targetId] : [attackerId];
-  ids.forEach(id => lungingIds.add(id));
-  attacker.classList.add('is-lunging');
-  if (isCreature) target.classList.add('is-lunging');
-
-  // Stop just short of the middle of the target
-  const dx = (to.left + to.width / 2 - (from.left + from.width / 2)) * 0.85;
-  const dy = (to.top + to.height / 2 - (from.top + from.height / 2)) * 0.85;
-  ghost.animate(
-    [
-      { transform: 'translate(0, 0) scale(1)' },
-      { transform: `translate(${dx}px, ${dy}px) scale(1.12)`, offset: 0.45, easing: 'ease-in' },
-      { transform: `translate(${dx}px, ${dy}px) scale(1.12)`, offset: 0.6 },
-      { transform: 'translate(0, 0) scale(1)' }
-    ],
-    { duration: LUNGE_MS, fill: 'forwards' }
-  );
-
-  window.setTimeout(() => {
-    if (isCreature) hitNumber(to, dealt, targetDies);
-    if (taken > 0) hitNumber(from, taken, attackerDies);
-    victim?.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'translateX(0)' }], { duration: 160 });
-  }, LUNGE_MS * 0.45);
-
-  window.setTimeout(() => {
-    ids.forEach(id => {
-      lungingIds.delete(id);
-      fighterElement(id)?.classList.remove('is-lunging');
-    });
-    for (const [el, dies] of [[ghost, attackerDies], [victim, targetDies]] as const) {
-      if (!el) continue;
-      if (!dies) el.remove();
-      else el.animate([{ opacity: 1 }, { opacity: 0, filter: 'grayscale(1) brightness(0.4)' }], { duration: 320 }).onfinish = () => el.remove();
-    }
-  }, LUNGE_MS);
-};
-
-engine.onFloatingEffect = (type, text, target) => {
-  showFloatingEffect(type, text, target);
-};
-
 // --- Shrine Event Modal Handler ---
 engine.onTriggerEvent = (event) => {
   modalEvent.style.display = 'flex';
@@ -1624,336 +1332,6 @@ function showHowToPlayModal() {
   );
 }
 
-// --- Player Profile & Auth Modal Controller ---
-let currentAuthTab: 'profile' | 'switch' | 'leaderboard' = 'profile';
-
-function syncHeaderProfile() {
-  queueMicrotask(persistRun); // the Continue button follows the profile
-  const user = auth.getCurrentUser();
-  if (headerPlayerAvatar) headerPlayerAvatar.src = user.avatar;
-  if (headerPlayerName) headerPlayerName.innerText = user.username;
-  if (headerPlayerScore) headerPlayerScore.innerHTML = `<img src="/icons/gold.png" class="mini-icon" alt="" /> Best: ${user.highScore}`;
-  if (menuUserDisplay) menuUserDisplay.innerText = user.username;
-  const menuAvatar = document.getElementById('menu-user-avatar') as HTMLImageElement;
-  if (menuAvatar) menuAvatar.src = user.avatar;
-}
-
-function openAuthModal(tab: 'profile' | 'switch' | 'leaderboard' = 'profile') {
-  currentAuthTab = tab;
-  modalAuth.style.display = 'flex';
-  renderAuthModalContent();
-}
-
-function closeAuthModal() {
-  modalAuth.style.display = 'none';
-}
-
-function renderAuthModalContent() {
-  const user = auth.getCurrentUser();
-  [authTabProfile, authTabSwitch, authTabLeaderboard].forEach(t => t.classList.remove('active'));
-
-  if (currentAuthTab === 'profile') {
-    authTabProfile.classList.add('active');
-    authModalTitle.innerText = `${user.username}'s Career & Achievements`;
-
-    const runsHtml = user.runHistory.length === 0
-      ? '<p class="empty-hint">No past runs recorded yet. Ascend the Spire to forge your legend!</p>'
-      : `
-        <table class="runs-history-table">
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Class</th>
-              <th>Sanctum</th>
-              <th>Outcome</th>
-              <th>Deck</th>
-              <th>Score</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${user.runHistory.map(r => `
-              <tr class="${r.outcome.toLowerCase()}">
-                <td>${r.timestamp.split(',')[0]}</td>
-                <td>${r.heroClass}</td>
-                <td>Sanctum ${r.floorReached}</td>
-                <td><span class="outcome-pill ${r.outcome.toLowerCase()}">${r.outcome}</span></td>
-                <td>${r.deckSize} cards</td>
-                <td><strong>${r.score} pts</strong></td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      `;
-
-    authModalContent.innerHTML = `
-      <div class="user-hero-card">
-        <img src="${user.avatar}" alt="${escapeHtml(user.username)}" class="user-avatar-large" />
-        <div class="user-identity">
-          <h3>${escapeHtml(user.username)}</h3>
-          <p class="joined-date">Initiated into the Order: ${user.joinedDate}</p>
-          <button id="btn-edit-username" class="btn-text-link">Rename Mage</button>
-        </div>
-      </div>
-
-      <div class="career-stats-grid">
-        <div class="career-stat-card">
-          <span class="stat-number">${user.highScore}</span>
-          <span class="stat-title"><img src="/icons/node_boss.png" class="mini-icon" alt="" /> High Score</span>
-        </div>
-        <div class="career-stat-card">
-          <span class="stat-number">Sanctum ${user.highestFloor}</span>
-          <span class="stat-title"><img src="/icons/sword.png" class="mini-icon" alt="" /> Deepest Ascent</span>
-        </div>
-        <div class="career-stat-card">
-          <span class="stat-number">${user.totalWins} / ${user.totalRuns}</span>
-          <span class="stat-title"><img src="/icons/hp.png" class="mini-icon" alt="" /> Victories / Runs</span>
-        </div>
-        <div class="career-stat-card">
-          <span class="stat-number">${user.totalBossesSlain}</span>
-          <span class="stat-title"><img src="/icons/node_elite.png" class="mini-icon" alt="" /> Bosses Slain</span>
-        </div>
-      </div>
-
-      <h4 class="section-title">Ascension Chronicle (Past Runs)</h4>
-      ${runsHtml}
-    `;
-
-    document.getElementById('btn-edit-username')?.addEventListener('click', () => {
-      showConfirmDialog({
-        title: 'Rename Mage',
-        message: 'Enter a new title for your current profile:',
-        okLabel: 'Save Name',
-        withInput: true,
-        defaultValue: user.username,
-        onConfirm: (newName) => {
-          if (newName && newName.trim()) {
-            try {
-              auth.rename(newName);
-              syncHeaderProfile();
-              renderAuthModalContent();
-            } catch (error) {
-              // after this dialog has closed
-              window.setTimeout(() => showConfirmDialog({ title: 'Name Unavailable', message: (error as Error).message, cancelLabel: null, onConfirm: () => {} }));
-            }
-          }
-        }
-      });
-    });
-
-  } else if (currentAuthTab === 'switch') {
-    authTabSwitch.classList.add('active');
-    authModalTitle.innerText = 'Switch Player or Create New Hero';
-
-    const allUsers = auth.getHumanUsers();
-    const switchListHtml = allUsers.map(u => `
-      <div class="switch-user-card ${u.id === user.id ? 'active-user' : ''}" data-user-id="${u.id}">
-        <img src="${u.avatar}" class="switch-avatar" alt="${escapeHtml(u.username)}" />
-        <div class="switch-details">
-          <strong>${escapeHtml(u.username)}</strong>
-          <span>High Score: ${u.highScore} pts | Sanctum ${u.highestFloor} | Runs: ${u.totalRuns}</span>
-        </div>
-        ${u.id === user.id ? '<span class="active-badge">Active</span>' : '<button class="btn-sm btn-secondary-action">Select</button>'}
-      </div>
-    `).join('');
-
-    authModalContent.innerHTML = `
-      <div class="auth-create-section">
-        <h4>Enlist New Mage</h4>
-        <div class="form-row">
-          <input type="text" id="new-user-name-input" placeholder="Enter Mage Name..." class="game-input" maxlength="${NAME_MAX}" />
-        </div>
-        <p class="input-label">Select Your Character Portrait:</p>
-        <div class="avatar-select-grid">
-          ${AVATAR_OPTIONS.map((opt, i) => `
-            <div class="avatar-option ${i === 0 ? 'selected' : ''}" data-avatar-url="${opt.url}" title="${opt.name}">
-              <img src="${opt.url}" alt="${opt.name}" />
-            </div>
-          `).join('')}
-        </div>
-        <button id="btn-create-account" class="btn-primary-action" style="margin-top: 12px;">
-          Create &amp; Play
-        </button>
-      </div>
-
-      <div class="saved-profiles-section">
-        <h4>Saved Mages on this Device</h4>
-        <div class="switch-users-grid">
-          ${switchListHtml}
-        </div>
-      </div>
-    `;
-
-    let selectedAvatarUrl = AVATAR_OPTIONS[0].url;
-    authModalContent.querySelectorAll('.avatar-option').forEach(el => {
-      el.addEventListener('click', () => {
-        authModalContent.querySelectorAll('.avatar-option').forEach(a => a.classList.remove('selected'));
-        el.classList.add('selected');
-        selectedAvatarUrl = el.getAttribute('data-avatar-url') || AVATAR_OPTIONS[0].url;
-      });
-    });
-
-    document.getElementById('btn-create-account')?.addEventListener('click', () => {
-      const input = document.getElementById('new-user-name-input') as HTMLInputElement;
-      const val = input.value.trim();
-      if (!val) {
-        input.focus();
-        input.style.borderColor = '#ef4444';
-        return;
-      }
-      auth.register(val, selectedAvatarUrl);
-      syncHeaderProfile();
-      currentAuthTab = 'profile';
-      renderAuthModalContent();
-    });
-
-    authModalContent.querySelectorAll('.switch-user-card').forEach(el => {
-      el.addEventListener('click', () => {
-        const uName = auth.getHumanUsers().find(u => u.id === el.getAttribute('data-user-id'))?.username;
-        if (uName) {
-          auth.login(uName);
-          syncHeaderProfile();
-          currentAuthTab = 'profile';
-          renderAuthModalContent();
-        }
-      });
-    });
-
-  } else if (currentAuthTab === 'leaderboard') {
-    authTabLeaderboard.classList.add('active');
-    authModalTitle.innerText = 'Spire Hall of Fame & Legends';
-
-    const leaderboard = auth.getLeaderboard();
-    const userRankIndex = leaderboard.findIndex(u => u.id === user.id);
-    const userRank = userRankIndex >= 0 ? userRankIndex + 1 : leaderboard.length;
-
-    const top1 = leaderboard[0];
-    const top2 = leaderboard[1];
-    const top3 = leaderboard[2];
-
-    const podiumHtml = `
-      <div class="hof-podium-zone">
-        ${top2 ? `
-          <div class="hof-podium-card rank-2 ${top2.id === user.id ? 'is-me' : ''}">
-            <div class="podium-crown silver">2ND PLACE</div>
-            <div class="podium-avatar-frame silver">
-              <img src="${top2.avatar}" class="podium-avatar" alt="" />
-            </div>
-            <h4 class="podium-name">${escapeHtml(top2.username)}</h4>
-            <div class="podium-score">${top2.highScore} PTS</div>
-            <span class="podium-subtitle">Sanctum ${top2.highestFloor} • ${top2.totalWins} Wins</span>
-          </div>
-        ` : ''}
-
-        ${top1 ? `
-          <div class="hof-podium-card rank-1 ${top1.id === user.id ? 'is-me' : ''}">
-            <div class="podium-crown gold">1ST PLACE</div>
-            <div class="podium-avatar-frame gold">
-              <img src="${top1.avatar}" class="podium-avatar" alt="" />
-            </div>
-            <h4 class="podium-name">${escapeHtml(top1.username)}</h4>
-            <div class="podium-score">${top1.highScore} PTS</div>
-            <span class="podium-subtitle">Sanctum ${top1.highestFloor} • ${top1.totalWins} Wins</span>
-          </div>
-        ` : ''}
-
-        ${top3 ? `
-          <div class="hof-podium-card rank-3 ${top3.id === user.id ? 'is-me' : ''}">
-            <div class="podium-crown bronze">3RD PLACE</div>
-            <div class="podium-avatar-frame bronze">
-              <img src="${top3.avatar}" class="podium-avatar" alt="" />
-            </div>
-            <h4 class="podium-name">${escapeHtml(top3.username)}</h4>
-            <div class="podium-score">${top3.highScore} PTS</div>
-            <span class="podium-subtitle">Sanctum ${top3.highestFloor} • ${top3.totalWins} Wins</span>
-          </div>
-        ` : ''}
-      </div>
-    `;
-
-    const standingHtml = `
-      <div class="hof-standing-banner">
-        <div class="standing-tag">YOUR STANDING: <strong>#${userRank}</strong></div>
-        <div class="standing-info">
-          <img src="${user.avatar}" class="standing-avatar" alt="" />
-          <span><strong>${escapeHtml(user.username)}</strong> — ${user.highScore} High Score • Sanctum ${user.highestFloor} • ${user.totalWins} Victories</span>
-        </div>
-      </div>
-    `;
-
-    const rowsHtml = leaderboard.map((u, idx) => {
-      const isCurrent = u.id === user.id;
-      let rankBadge = `<span class="rank-badge rank-other">#${idx + 1}</span>`;
-      if (idx === 0) rankBadge = `<span class="rank-badge rank-1">1st</span>`;
-      else if (idx === 1) rankBadge = `<span class="rank-badge rank-2">2nd</span>`;
-      else if (idx === 2) rankBadge = `<span class="rank-badge rank-3">3rd</span>`;
-
-      return `
-        <tr class="${isCurrent ? 'current-player-row' : ''}">
-          <td class="col-rank">${rankBadge}</td>
-          <td class="col-player">
-            <img src="${u.avatar}" class="leaderboard-avatar" alt="" />
-            <span class="player-name">
-              ${escapeHtml(u.username)}
-              ${u.isLegend ? '<span class="legend-tag">LEGEND</span>' : (isCurrent ? '<span class="you-tag">YOU</span>' : '')}
-            </span>
-          </td>
-          <td class="col-score"><strong>${u.highScore} pts</strong></td>
-          <td class="col-sanctum">Sanctum ${u.highestFloor}</td>
-          <td class="col-wins"><span class="badge-win">${u.totalWins} Wins</span></td>
-          <td class="col-runs">${u.totalRuns} Runs</td>
-        </tr>
-      `;
-    }).join('');
-
-    authModalContent.innerHTML = `
-      <div class="hof-container">
-        ${podiumHtml}
-        ${standingHtml}
-        <div class="hof-table-wrap">
-          <table class="leaderboard-table">
-            <thead>
-              <tr>
-                <th class="col-rank">Rank</th>
-                <th class="col-player">Mage</th>
-                <th class="col-score">High Score</th>
-                <th class="col-sanctum">Peak Floor</th>
-                <th class="col-wins">Victories</th>
-                <th class="col-runs">Total Runs</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${rowsHtml}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    `;
-  }
-}
-
-authTabProfile.addEventListener('click', () => openAuthModal('profile'));
-authTabSwitch.addEventListener('click', () => openAuthModal('switch'));
-authTabLeaderboard.addEventListener('click', () => openAuthModal('leaderboard'));
-modalAuthClose.addEventListener('click', closeAuthModal);
-
-headerBtnAccount?.addEventListener('click', () => openAuthModal('profile'));
-headerBtnLeaderboard?.addEventListener('click', () => openAuthModal('leaderboard'));
-headerBtnAuth?.addEventListener('click', () => openAuthModal('switch'));
-menuBtnSwitchUser?.addEventListener('click', () => openAuthModal('switch'));
-menuBtnScores?.addEventListener('click', () => openAuthModal('leaderboard'));
-headerBrandBtn?.addEventListener('click', () => {
-  if (engine.currentScreen !== 'MAIN_MENU' && engine.currentScreen !== 'CLASS_SELECT') {
-    showConfirmDialog({
-      title: 'Return to Title Screen',
-      message: 'Return to the main title? Current run progress will be abandoned.',
-      okLabel: 'Abandon Run',
-      onConfirm: abandonRun
-    });
-  } else {
-    engine.setScreen('MAIN_MENU');
-  }
-});
-
 // --- Victory / Defeat Modals ---
 function showVictoryModal() {
   const score = (5 * 250) + engine.playerHero.gold + 500;
@@ -2023,6 +1401,8 @@ function showDefeatModal() {
   );
   modalOnClose = () => engine.setScreen('MAIN_MENU');
 }
+
+connectProfile({ persistRun, abandonRun });
 
 // ==================== EVENT LISTENERS ====================
 menuBtnStart.addEventListener('click', () => {
