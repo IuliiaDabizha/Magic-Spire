@@ -3609,3 +3609,4 @@ body.arena-active .enemy-rostrum .shield-counter-badge { padding: 0 5px; font-si
   body.fantasy-game-theme .class-select-view .class-select-panel,
   body.fantasy-game-theme .class-select-view .class-cards-grid { height: auto; max-height: none; min-height: 0; flex: 0 0 auto; overflow: visible; grid-auto-rows: auto; }
 }
+.hand-shelf-zone .vintage-art-window { min-height: 0 !important; }

@@ -1,5 +1,5 @@
 // Cards in hand show their whole rules text: give up picture height first, then type size.
-// Below a readable size the text ends in "…" instead; hover or press and hold shows the rest.
+// The type never drops below a readable size; hover or press and hold enlarges a card.
 const MIN_HAND_FONT = 9;
 export function fitHandText() {
   document.querySelectorAll<HTMLElement>('.hand-shelf-zone .vintage-card').forEach(card => {
@@ -14,6 +14,10 @@ export function fitHandText() {
     const cut = () => box.scrollHeight > box.clientHeight + 1 || text.scrollHeight > text.clientHeight + 1;
     for (let height = art.offsetHeight - 4; height >= 26 && cut(); height -= 4) art.style.height = `${height}px`;
     for (let size = parseFloat(getComputedStyle(text).fontSize) - 0.5; size >= MIN_HAND_FONT && cut(); size -= 0.5) text.style.fontSize = `${size}px`;
+    // Rather than lose words, give up the rest of the picture
+    for (let height = art.offsetHeight - 4; height >= 0 && cut(); height -= 4) art.style.height = `${height}px`;
+    // The very longest texts on the very smallest screens get one more step
+    for (let size = MIN_HAND_FONT - 0.5; size >= 8 && cut(); size -= 0.5) text.style.fontSize = `${size}px`;
     if (cut()) {
       text.classList.add('clamped');
       const line = parseFloat(getComputedStyle(text).lineHeight);
