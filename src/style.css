@@ -142,7 +142,7 @@ body.fantasy-game-theme {
 }
 
 .screen-title {
-  font-family: 'Pixelify Sans', 'Press Start 2P', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', 'Press Start 2P', monospace; text-transform: uppercase;
   font-size: 1.45rem;
   font-weight: 700;
   color: var(--cream-text);
@@ -204,7 +204,7 @@ body.fantasy-game-theme {
 }
 
 .brand-title {
-  font-family: 'Press Start 2P', 'Pixelify Sans', monospace;
+  font-family: 'Press Start 2P', 'Tiny5', monospace;
   font-size: 0.78rem;
   letter-spacing: 0.08em;
   color: var(--cream-text);
@@ -225,7 +225,7 @@ body.fantasy-game-theme {
   background: #1c1311;
   border: 2px solid var(--ink);
   box-shadow: inset 0 0 0 1px var(--wood-light);
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.74rem;
   font-weight: 700;
   color: var(--cream-text);
@@ -279,7 +279,7 @@ body.fantasy-game-theme {
 }
 
 .header-player-name {
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.7rem;
   font-weight: 700;
   color: var(--cream-text);
@@ -289,7 +289,7 @@ body.fantasy-game-theme {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.62rem;
   color: #ffe294;
 }
@@ -303,7 +303,7 @@ body.fantasy-game-theme {
   border: 2px solid var(--ink);
   box-shadow: inset 0 2px 0 #8f6b4d, inset 0 -2px 0 #261810, var(--shadow-sm);
   color: var(--cream-text);
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.68rem;
   font-weight: 700;
   cursor: pointer;
@@ -338,7 +338,7 @@ body.fantasy-game-theme {
   border: 3px solid var(--ink);
   box-shadow: inset 0 2px 0 #eb756d, inset 0 -3px 0 #4f110e, var(--shadow-sm);
   color: #fff6e8;
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.84rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -375,7 +375,7 @@ body.fantasy-game-theme {
   border: 3px solid var(--ink);
   box-shadow: inset 0 2px 0 #668dd6, inset 0 -2px 0 #0f1b38, var(--shadow-sm);
   color: var(--cream-text);
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.72rem;
   font-weight: 700;
   white-space: nowrap;
@@ -414,7 +414,7 @@ body.fantasy-game-theme {
   background: none;
   border: none;
   color: #9ed2ff;
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.68rem;
   text-decoration: underline;
   cursor: pointer;
@@ -434,7 +434,7 @@ body.fantasy-game-theme {
   border: 3px solid var(--ink);
   box-shadow: inset 0 0 0 2px var(--wood-mid);
   color: var(--cream-text);
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.8rem;
   outline: none;
 }
@@ -481,7 +481,7 @@ body.fantasy-game-theme {
   background: rgba(20, 29, 56, 0.86);
   border: 2px solid var(--ink);
   box-shadow: inset 0 0 0 1px #85d0ff, var(--shadow-sm);
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -549,7 +549,7 @@ body.fantasy-game-theme {
   border: 2px solid var(--ink);
   box-shadow: inset 0 1px 0 rgba(240, 226, 194, 0.25);
   color: var(--cream-text);
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.76rem;
   font-weight: 700;
   text-align: left;
@@ -636,14 +636,14 @@ body.fantasy-game-theme {
 }
 
 .player-rank-sub {
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.58rem;
   color: #9be69b;
   letter-spacing: 0.08em;
 }
 
 .player-name-text {
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.82rem;
   color: var(--cream-text);
   white-space: nowrap;
@@ -657,7 +657,7 @@ body.fantasy-game-theme {
   border: 2px solid var(--ink);
   box-shadow: inset 0 2px 0 #79d198, var(--shadow-sm);
   color: #fff;
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.66rem;
   font-weight: 700;
   cursor: pointer;
@@ -724,7 +724,7 @@ body.fantasy-game-theme {
 }
 
 .class-banner-crest {
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.66rem;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -750,7 +750,7 @@ body.fantasy-game-theme {
 }
 
 .class-title {
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 1.04rem;
   font-weight: 700;
   color: var(--cream-text);
@@ -787,7 +787,7 @@ body.fantasy-game-theme {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.66rem;
   font-weight: 700;
   color: #8ee0ff;
@@ -802,7 +802,7 @@ body.fantasy-game-theme {
   gap: 10px;
   padding: 8px 0 12px;
   border-top: 2px solid rgba(240, 226, 194, 0.25);
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.68rem;
   color: var(--cream-text);
 }
@@ -855,7 +855,7 @@ body.fantasy-game-theme {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.72rem;
   font-weight: 700;
   color: var(--cream-text);
@@ -874,7 +874,7 @@ body.fantasy-game-theme {
 }
 
 .relics-shelf-title {
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.66rem;
   color: var(--sand-trim);
 }
@@ -895,7 +895,7 @@ body.fantasy-game-theme {
   background: var(--rpg-blue-top);
   border: 2px solid var(--ink);
   box-shadow: inset 0 0 0 1px var(--cream-trim);
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.64rem;
   color: var(--cream-text);
   white-space: nowrap;
@@ -962,7 +962,7 @@ body.fantasy-game-theme {
 }
 
 .map-chart-header h2 {
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 1.05rem;
   font-weight: 700;
   color: #361d14;
@@ -1044,7 +1044,7 @@ body.fantasy-game-theme {
 .map-step-badge {
   width: 112px;
   flex-shrink: 0;
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.64rem;
   font-weight: 700;
   color: var(--ink-dim);
@@ -1132,18 +1132,18 @@ body.fantasy-game-theme {
   justify-content: center;
   background: rgba(145, 34, 30, 0.88);
   color: #fff;
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.9rem;
 }
 
 .map-node-name {
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.68rem;
   font-weight: 700;
 }
 
 .map-node-status {
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.58rem;
   color: #8c231e;
   margin-left: auto;
@@ -1164,7 +1164,7 @@ body.fantasy-game-theme {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.68rem;
   font-weight: 700;
   white-space: nowrap;
@@ -1241,7 +1241,7 @@ img.legend-mini,
 }
 
 .campfire-choice-card h3 {
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.9rem;
   color: var(--cream-text);
   text-shadow: 2px 2px 0 var(--ink);
@@ -1300,7 +1300,7 @@ img.legend-mini,
   background: var(--rpg-blue-top);
   border: 4px solid var(--ink);
   box-shadow: inset 0 0 0 3px var(--cream-trim), 6px 6px 0 var(--ink);
-  font-family: 'Press Start 2P', 'Pixelify Sans', monospace;
+  font-family: 'Press Start 2P', 'Tiny5', monospace;
   font-size: 1.05rem;
   letter-spacing: 0.1em;
   color: var(--cream-text);
@@ -1390,7 +1390,7 @@ img.legend-mini,
 }
 
 .hero-title-row h3 {
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.84rem;
   font-weight: 700;
   color: var(--cream-text);
@@ -1401,7 +1401,7 @@ img.legend-mini,
   padding: 2px 6px;
   background: var(--crimson-mid);
   border: 2px solid var(--ink);
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.6rem;
   font-weight: 700;
   color: #fff;
@@ -1445,7 +1445,7 @@ img.legend-mini,
   align-items: center;
   justify-content: center;
   gap: 4px;
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.66rem;
   font-weight: 700;
   color: #fff;
@@ -1467,14 +1467,14 @@ img.legend-mini,
   background: #17355c;
   border: 2px solid var(--ink);
   box-shadow: inset 0 0 0 1px #7ec4ff;
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.68rem;
   font-weight: 700;
   color: #e6f4ff;
 }
 
 .rostrum-subtext {
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.58rem;
   color: var(--sand-trim);
 }
@@ -1508,7 +1508,7 @@ img.legend-mini,
   padding: 2px 7px;
   background: rgba(24, 16, 14, 0.65);
   border: 1px solid rgba(240, 226, 194, 0.22);
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.58rem;
   color: rgba(240, 226, 194, 0.6);
   pointer-events: none;
@@ -1546,7 +1546,7 @@ img.legend-mini,
   background: #172342;
   border: 2px solid var(--ink);
   box-shadow: inset 0 0 0 1px var(--cream-trim);
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.66rem;
   font-weight: 700;
   color: var(--cream-text);
@@ -1581,7 +1581,7 @@ img.legend-mini,
   border: 3px solid var(--ink);
   box-shadow: inset 0 2px 0 #7ac5ff, var(--shadow-sm);
   color: #fff;
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.68rem;
   font-weight: 700;
   cursor: pointer;
@@ -1595,7 +1595,7 @@ img.legend-mini,
   border: 3px solid var(--ink);
   box-shadow: inset 0 2px 0 #f27c74, var(--shadow-sm);
   color: #fff;
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.74rem;
   font-weight: 700;
   cursor: pointer;
@@ -1609,7 +1609,7 @@ img.legend-mini,
   border: 3px solid var(--ink);
   box-shadow: inset 0 2px 0 #c39a68, var(--shadow-sm);
   color: var(--cream-text);
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.62rem;
   font-weight: 700;
   white-space: nowrap;
@@ -1643,7 +1643,7 @@ img.legend-mini,
   justify-content: flex-end;
   padding: 0 12px;
   color: var(--sand-trim);
-  font: 700 0.66rem 'Pixelify Sans', monospace;
+  font: 700 0.66rem 'Tiny5', monospace;
 }
 .arena-bottom-dock.hand-stowed .hand-stowed-message { display: flex; }
 .arena-bottom-dock.hand-stowed .player-rostrum { height: 100%; }
@@ -1683,7 +1683,7 @@ img.legend-mini,
   background: #10172e;
   border: 2px solid var(--ink);
   box-shadow: inset 0 0 0 1px #4f79bd;
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.72rem;
   font-weight: 700;
   color: #bfe4ff;
@@ -1726,7 +1726,7 @@ img.legend-mini,
   background: #3d2a16;
   border: 2px solid var(--ink);
   box-shadow: inset 0 0 0 1px #e8ba54;
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.68rem;
   font-weight: 700;
   color: #ffe99e;
@@ -1747,7 +1747,7 @@ img.legend-mini,
   background: #121b33;
   border: 2px solid var(--ink);
   box-shadow: inset 0 0 0 1px #576c9c;
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.66rem;
   font-weight: 700;
   color: var(--cream-text);
@@ -1856,7 +1856,7 @@ img.legend-mini,
   border: 2px solid var(--ink);
   box-shadow: inset 0 0 0 1px #a6ffbd;
   color: #fff;
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.76rem;
   font-weight: 700;
   display: flex;
@@ -1877,7 +1877,7 @@ img.legend-mini,
 }
 
 .vintage-card-title {
-  font-family: 'VT323', 'Pixelify Sans', monospace;
+  font-family: 'VT323', 'Tiny5', monospace;
   font-size: 1rem;
   line-height: 0.88;
   font-weight: 400;
@@ -1907,7 +1907,7 @@ img.legend-mini,
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.64rem;
   font-weight: 700;
   flex-shrink: 0;
@@ -1944,7 +1944,7 @@ img.legend-mini,
   background: var(--vellum-mid);
   border: 2px solid var(--ink);
   margin-top: 2px;
-  font-family: 'VT323', 'Pixelify Sans', monospace;
+  font-family: 'VT323', 'Tiny5', monospace;
   font-size: 0.84rem;
   line-height: 0.9;
   text-transform: uppercase;
@@ -1993,7 +1993,7 @@ img.legend-mini,
   background: #36241b;
   border: 1px solid var(--ink);
   color: var(--cream-text);
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.46rem;
   font-weight: 700;
 }
@@ -2033,7 +2033,7 @@ img.legend-mini,
   border: 2px solid var(--ink);
   box-shadow: inset 0 0 0 1px var(--sand-trim);
   color: #fff;
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.62rem;
   font-weight: 700;
 }
@@ -2128,7 +2128,7 @@ img.legend-mini,
   right: 2px;
   padding: 1px 5px;
   border: 2px solid var(--ink);
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.5rem;
   font-weight: 700;
   z-index: 4;
@@ -2138,7 +2138,7 @@ img.legend-mini,
 .token-state-pip.frozen-pip { background: #1e7cb8; color: #e8f8ff; }
 
 .token-header {
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.5rem;
   font-weight: 700;
   color: var(--cream-text);
@@ -2164,7 +2164,7 @@ img.legend-mini,
 }
 
 .token-keywords {
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.45rem;
   color: #a1dcff;
   text-align: center;
@@ -2183,7 +2183,7 @@ img.legend-mini,
   padding: 2px 4px;
   background: #1b1210;
   border: 2px solid var(--ink);
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.64rem;
   font-weight: 700;
   color: #fff;
@@ -2268,7 +2268,7 @@ img.legend-mini,
   background: #3d2a16;
   border: 2px solid var(--ink);
   box-shadow: inset 0 0 0 1px #e8ba54;
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.78rem;
   font-weight: 700;
   color: #ffe99e;
@@ -2288,7 +2288,7 @@ img.legend-mini,
 }
 
 .section-headline-row h3 {
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.84rem;
   color: var(--cream-text);
   text-shadow: 2px 2px 0 var(--ink);
@@ -2315,7 +2315,7 @@ img.legend-mini,
   border: 2px solid var(--ink);
   box-shadow: inset 0 2px 0 #79d198, var(--shadow-sm);
   color: #fff;
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.68rem;
   font-weight: 700;
   cursor: pointer;
@@ -2361,7 +2361,7 @@ img.legend-mini,
   min-width: 0;
 }
 .service-details h4 {
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.68rem;
   color: var(--cream-text);
 }
@@ -2427,7 +2427,7 @@ img.legend-mini,
 }
 
 .modal-title {
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 1rem;
   font-weight: 700;
   color: var(--cream-text);
@@ -2443,7 +2443,7 @@ img.legend-mini,
   background: var(--crimson-mid);
   border: 2px solid var(--ink);
   color: #fff;
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 1rem;
   cursor: pointer;
 }
@@ -2464,7 +2464,7 @@ img.legend-mini,
   border: 2px solid var(--ink);
   border-bottom: none;
   color: #a9bfeb;
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.66rem;
   font-weight: 700;
   cursor: pointer;
@@ -2563,7 +2563,7 @@ img.legend-mini,
   cursor: pointer;
 }
 .event-choice-btn:hover { background: #263f7d; }
-.choice-label { font-family: 'Pixelify Sans', monospace; text-transform: uppercase; font-size: 0.78rem; font-weight: 700; }
+.choice-label { font-family: 'Tiny5', monospace; text-transform: uppercase; font-size: 0.78rem; font-weight: 700; }
 .choice-desc { font-size: 0.94rem; color: #d5e6fa; }
 
 .event-result-box {
@@ -2600,7 +2600,7 @@ img.legend-mini,
 }
 
 .guide-card-icon { width: 22px; height: 22px; object-fit: contain; }
-.guide-card-header h3 { font-family: 'Pixelify Sans', monospace; text-transform: uppercase; font-size: 0.78rem; color: var(--cream-text); }
+.guide-card-header h3 { font-family: 'Tiny5', monospace; text-transform: uppercase; font-size: 0.78rem; color: var(--cream-text); }
 
 .guide-rule-list {
   list-style: none;
@@ -2612,7 +2612,7 @@ img.legend-mini,
 }
 
 .rule-tag {
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.64rem;
   font-weight: 700;
   color: #9be8a8;
@@ -2632,7 +2632,7 @@ img.legend-mini,
 }
 
 .section-title {
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.78rem;
   font-weight: 700;
   color: var(--cream-text);
@@ -2661,7 +2661,7 @@ img.legend-mini,
 
 .input-label {
   display: block;
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.66rem;
   color: var(--sand-trim);
   margin-bottom: 5px;
@@ -2694,7 +2694,7 @@ img.legend-mini,
 
 .switch-avatar { width: 40px; height: 40px; object-fit: cover; border: 2px solid var(--ink); }
 .switch-details { display: flex; flex-direction: column; flex: 1; font-size: 0.88rem; }
-.active-badge { color: #8ef2aa; font-family: 'Pixelify Sans', monospace; text-transform: uppercase; font-size: 0.62rem; font-weight: 700; }
+.active-badge { color: #8ef2aa; font-family: 'Tiny5', monospace; text-transform: uppercase; font-size: 0.62rem; font-weight: 700; }
 
 .user-hero-card {
   display: flex;
@@ -2707,7 +2707,7 @@ img.legend-mini,
   margin-bottom: 14px;
 }
 .user-avatar-large { width: 62px; height: 62px; object-fit: cover; border: 3px solid var(--ink); }
-.user-identity h3 { font-family: 'Pixelify Sans', monospace; text-transform: uppercase; font-size: 0.96rem; color: var(--cream-text); }
+.user-identity h3 { font-family: 'Tiny5', monospace; text-transform: uppercase; font-size: 0.96rem; color: var(--cream-text); }
 .joined-date { font-size: 0.88rem; color: var(--sand-trim); }
 
 .career-stats-grid {
@@ -2724,7 +2724,7 @@ img.legend-mini,
   box-shadow: inset 0 0 0 1px var(--sand-trim);
   text-align: center;
 }
-.stat-number { font-family: 'Pixelify Sans', monospace; text-transform: uppercase; font-size: 1.15rem; font-weight: 700; color: var(--cream-text); }
+.stat-number { font-family: 'Tiny5', monospace; text-transform: uppercase; font-size: 1.15rem; font-weight: 700; color: var(--cream-text); }
 .stat-title { display: inline-flex; align-items: center; gap: 4px; font-size: 0.82rem; color: var(--sand-trim); }
 
 .hof-container {
@@ -2754,11 +2754,11 @@ img.legend-mini,
 .hof-podium-card.bronze { box-shadow: inset 0 0 0 2px #d9a06c, var(--shadow-sm); }
 .hof-podium-card.is-me { background: #26427a; }
 
-.podium-crown { font-family: 'Pixelify Sans', monospace; text-transform: uppercase; font-size: 0.62rem; color: #ffe799; margin-bottom: 6px; }
+.podium-crown { font-family: 'Tiny5', monospace; text-transform: uppercase; font-size: 0.62rem; color: #ffe799; margin-bottom: 6px; }
 .podium-avatar-frame { width: 48px; height: 48px; border: 2px solid var(--ink); overflow: hidden; margin-bottom: 6px; }
 .podium-avatar { width: 100%; height: 100%; object-fit: cover; }
-.podium-name { font-family: 'Pixelify Sans', monospace; text-transform: uppercase; font-size: 0.74rem; color: var(--cream-text); }
-.podium-score { font-family: 'Pixelify Sans', monospace; text-transform: uppercase; font-size: 0.92rem; color: #8ad6ff; }
+.podium-name { font-family: 'Tiny5', monospace; text-transform: uppercase; font-size: 0.74rem; color: var(--cream-text); }
+.podium-score { font-family: 'Tiny5', monospace; text-transform: uppercase; font-size: 0.92rem; color: #8ad6ff; }
 .podium-subtitle { font-size: 0.8rem; color: var(--sand-trim); }
 
 .hof-standing-banner {
@@ -2772,7 +2772,7 @@ img.legend-mini,
 }
 .standing-info { display: flex; align-items: center; gap: 10px; }
 .standing-avatar { width: 32px; height: 32px; object-fit: cover; border: 2px solid var(--ink); }
-.standing-tag { font-family: 'Pixelify Sans', monospace; text-transform: uppercase; font-size: 0.64rem; color: #8cd3ff; margin-right: 6px; }
+.standing-tag { font-family: 'Tiny5', monospace; text-transform: uppercase; font-size: 0.64rem; color: #8cd3ff; margin-right: 6px; }
 
 .hof-table-wrap { width: 100%; }
 
@@ -2789,7 +2789,7 @@ img.legend-mini,
   padding: 7px 10px;
   background: #141c33;
   border-bottom: 2px solid var(--ink);
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.64rem;
   color: var(--sand-trim);
 }
@@ -2814,7 +2814,7 @@ img.legend-mini,
   padding: 1px 5px;
   background: var(--moss-mid);
   border: 1px solid var(--ink);
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.56rem;
   color: #fff;
 }
@@ -2823,7 +2823,7 @@ img.legend-mini,
   display: inline-block;
   min-width: 24px;
   text-align: center;
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.72rem;
 }
 
@@ -2831,7 +2831,7 @@ img.legend-mini,
   display: inline-block;
   padding: 2px 7px;
   border: 2px solid var(--ink);
-  font-family: 'Pixelify Sans', monospace; text-transform: uppercase;
+  font-family: 'Tiny5', monospace; text-transform: uppercase;
   font-size: 0.62rem;
   font-weight: 700;
 }
@@ -2844,7 +2844,7 @@ img.legend-mini,
   gap: 8px;
 }
 .outcome-desc { font-size: 1.06rem; line-height: 1.45; color: var(--cream-text); }
-.outcome-score { font-family: 'Pixelify Sans', monospace; text-transform: uppercase; font-size: 0.92rem; color: #8ad6ff; }
+.outcome-score { font-family: 'Tiny5', monospace; text-transform: uppercase; font-size: 0.92rem; color: #8ad6ff; }
 
 /* ==========================================================================
    12. FLOATING PIXEL COMBAT POPUPS & STEPPED ANIMATIONS
@@ -2859,7 +2859,7 @@ img.legend-mini,
 .floating-fx {
   position: fixed;
   transform: translate(-50%, -50%);
-  font-family: 'Press Start 2P', 'Pixelify Sans', monospace;
+  font-family: 'Press Start 2P', 'Tiny5', monospace;
   font-size: 0.88rem;
   text-shadow: 2px 2px 0 var(--ink), -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink);
   pointer-events: none;
@@ -3636,3 +3636,4 @@ body.arena-active .enemy-rostrum .shield-counter-badge { padding: 0 5px; font-si
   body.arena-active .hand-shelf-zone > .shop-card-item { flex: 0 0 132px; width: 132px; }
   body.arena-active .hand-shelf-zone .vintage-type-ribbon { display: none; }
 }
+@media (max-width: 767px) { .expedition-utility-strip .nav-left { flex-wrap: wrap; justify-content: center; max-width: 100%; } }
